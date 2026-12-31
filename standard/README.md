@@ -1,4 +1,4 @@
-# PLM Open Data Standard, version 0.1
+# PLM Open Data Standard, version 0.1.0
 
 **Status:** Approved, December 28, 2026.
 
@@ -1619,7 +1619,7 @@ The full export of the worked example has 123 objects. These excerpts show the B
     "id": "1074",
     "type": "BOMLine",
     "coreType": "BOMLine",
-    "typeVersion": "0.1",
+    "typeVersion": "0.1.0",
     "createdBy": "1003",
     "createdAt": "2026-10-06T09:00:00Z",
     "source": "1072",
@@ -1633,7 +1633,7 @@ The full export of the worked example has 123 objects. These excerpts show the B
     "id": "1089",
     "type": "BaselineEntry",
     "coreType": "BaselineEntry",
-    "typeVersion": "0.1",
+    "typeVersion": "0.1.0",
     "createdBy": "1001",
     "createdAt": "2026-10-13T09:00:00Z",
     "baseline": "1086",
@@ -1791,14 +1791,14 @@ Two related functions are outside the base data model.
 | Issue | Why it matters | Suggested direction |
 | --- | --- | --- |
 | Units of measure | Free-text units such as "kg" and "KG" will not match across systems | Adopt a published unit code list |
-| Obsolete revisions | Version 0.1 has no way to bring an Obsolete revision back | Decide after a pilot |
+| Obsolete revisions | Version 0.1.0 has no way to bring an Obsolete revision back | Decide after a pilot |
 | Making a whole part obsolete | State applies to each revision, not to the Item | Consider a rule that covers all of an Item's revisions |
 | Partial exports | A small export must still include everything its references point to | Define a way to mark objects as left out |
 | Large structures | One JSON file can become very large | Consider splitting the object list into several files |
 | License | "Permissive" is not yet a specific license, and standards also raise patent questions | Choose separate licenses for the text and the schemas, with legal advice |
 | Name and web address | The schema uses a placeholder address, example.org | Choose a permanent address before publishing |
 | Ownership of the standard | Someone must decide on changes and version numbers | Name an editor and a simple change process |
-| Selection rules from modules | Version 0.1 allows only two selection rules, so an effectivity module could not add its own | Let modules add rules, with their own prefix |
+| Selection rules from modules | Version 0.1.0 allows only two selection rules, so an effectivity module could not add its own | Let modules add rules, with their own prefix |
 
 # Sources
 

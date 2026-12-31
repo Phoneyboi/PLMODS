@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.org/plm-ods/0.1/export.schema.json",
-  "title": "PLM Open Data Standard export, version 0.1",
+  "$id": "https://example.org/plm-ods/0.1.0/export.schema.json",
+  "title": "PLM Open Data Standard export, version 0.1.0",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -19,7 +19,7 @@
       "const": "plm-ods-export"
     },
     "formatVersion": {
-      "const": "0.1"
+      "const": "0.1.0"
     },
     "organization": {
       "type": "string",

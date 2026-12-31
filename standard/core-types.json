@@ -1,13 +1,13 @@
 {
   "standard": "PLM Open Data Standard",
-  "version": "0.1",
+  "version": "0.1.0",
   "status": "approved",
   "typeDefinitions": [
     {
       "name": "Object",
       "label": "Object",
       "abstract": true,
-      "definitionVersion": "0.1",
+      "definitionVersion": "0.1.0",
       "description": "The root of every type. It gives each object its identity and records who created it and when.",
       "attributes": [
         {
@@ -32,7 +32,7 @@
           "required": true,
           "multiple": false,
           "description": "Version of the type definition that applied when the object was created.",
-          "example": "0.1"
+          "example": "0.1.0"
         },
         {
           "name": "createdBy",
@@ -62,7 +62,7 @@
       "label": "Item",
       "inheritsFrom": "Object",
       "abstract": true,
-      "definitionVersion": "0.1",
+      "definitionVersion": "0.1.0",
       "description": "Something the organization manages and identifies by number, such as a part or a document. It holds what stays the same across all of its revisions.",
       "attributes": [
         {
@@ -93,7 +93,7 @@
       "label": "Part",
       "inheritsFrom": "Item",
       "abstract": false,
-      "definitionVersion": "0.1",
+      "definitionVersion": "0.1.0",
       "description": "A physical or logical thing that a product is built from. An assembly is a Part whose revision has a BOM.",
       "attributes": [],
       "rules": [
@@ -105,7 +105,7 @@
       "label": "Document",
       "inheritsFrom": "Item",
       "abstract": false,
-      "definitionVersion": "0.1",
+      "definitionVersion": "0.1.0",
       "description": "A managed document with its own number and revisions, such as a test procedure that applies to many parts.",
       "attributes": [],
       "rules": [
@@ -117,7 +117,7 @@
       "label": "Item Revision",
       "inheritsFrom": "Object",
       "abstract": true,
-      "definitionVersion": "0.1",
+      "definitionVersion": "0.1.0",
       "description": "One formal issue of an Item, such as revision A or B. It is what gets released.",
       "attributes": [
         {
@@ -188,7 +188,7 @@
       "label": "Part Revision",
       "inheritsFrom": "ItemRevision",
       "abstract": false,
-      "definitionVersion": "0.1",
+      "definitionVersion": "0.1.0",
       "description": "One formal issue of a Part.",
       "attributes": [],
       "rules": [
@@ -200,7 +200,7 @@
       "label": "Document Revision",
       "inheritsFrom": "ItemRevision",
       "abstract": false,
-      "definitionVersion": "0.1",
+      "definitionVersion": "0.1.0",
       "description": "One formal issue of a Document.",
       "attributes": [],
       "rules": []
@@ -210,7 +210,7 @@
       "label": "Versioned Object",
       "inheritsFrom": "Object",
       "abstract": true,
-      "definitionVersion": "0.1",
+      "definitionVersion": "0.1.0",
       "description": "Content that gains a new version each time it is saved. It is the lasting object, and its Versions hold the content.",
       "attributes": [
         {
@@ -249,7 +249,7 @@
       "label": "Metadata Set",
       "inheritsFrom": "VersionedObject",
       "abstract": true,
-      "definitionVersion": "0.1",
+      "definitionVersion": "0.1.0",
       "description": "A versioned set of attribute values. It is where custom attributes live.",
       "attributes": [],
       "rules": [
@@ -262,7 +262,7 @@
       "label": "Item Metadata Set",
       "inheritsFrom": "MetadataSet",
       "abstract": true,
-      "definitionVersion": "0.1",
+      "definitionVersion": "0.1.0",
       "description": "The primary Metadata Set of an Item Revision. Every Item type's Metadata Set inherits from it.",
       "attributes": [
         {
@@ -283,7 +283,7 @@
       "label": "Part Metadata Set",
       "inheritsFrom": "ItemMetadataSet",
       "abstract": false,
-      "definitionVersion": "0.1",
+      "definitionVersion": "0.1.0",
       "description": "The primary Metadata Set of a Part Revision.",
       "attributes": [
         {
@@ -304,7 +304,7 @@
       "label": "Document Metadata Set",
       "inheritsFrom": "ItemMetadataSet",
       "abstract": false,
-      "definitionVersion": "0.1",
+      "definitionVersion": "0.1.0",
       "description": "The primary Metadata Set of a Document Revision.",
       "attributes": [],
       "rules": []
@@ -314,7 +314,7 @@
       "label": "Dataset",
       "inheritsFrom": "VersionedObject",
       "abstract": false,
-      "definitionVersion": "0.1",
+      "definitionVersion": "0.1.0",
       "description": "A managed set of files, such as a CAD model or a drawing. Its files are versioned together as a unit.",
       "attributes": [
         {
@@ -356,7 +356,7 @@
       "label": "BOM",
       "inheritsFrom": "VersionedObject",
       "abstract": false,
-      "definitionVersion": "0.1",
+      "definitionVersion": "0.1.0",
       "description": "The list of components in an assembly.",
       "attributes": [],
       "rules": [
@@ -369,7 +369,7 @@
       "label": "Version",
       "inheritsFrom": "Object",
       "abstract": true,
-      "definitionVersion": "0.1",
+      "definitionVersion": "0.1.0",
       "description": "The content of a Versioned Object as it was at one save. It is never edited.",
       "attributes": [
         {
@@ -407,7 +407,7 @@
       "label": "Metadata Set Version",
       "inheritsFrom": "Version",
       "abstract": false,
-      "definitionVersion": "0.1",
+      "definitionVersion": "0.1.0",
       "description": "The attribute values of a Metadata Set at one save.",
       "attributes": [
         {
@@ -439,7 +439,7 @@
       "label": "Dataset Version",
       "inheritsFrom": "Version",
       "abstract": false,
-      "definitionVersion": "0.1",
+      "definitionVersion": "0.1.0",
       "description": "The files of a Dataset at one save.",
       "attributes": [
         {
@@ -470,7 +470,7 @@
       "label": "BOM Version",
       "inheritsFrom": "Version",
       "abstract": false,
-      "definitionVersion": "0.1",
+      "definitionVersion": "0.1.0",
       "description": "The BOM as it was at one save. Its content is the set of BOM Lines that start from it.",
       "attributes": [],
       "rules": [
@@ -482,7 +482,7 @@
       "label": "File",
       "inheritsFrom": "Object",
       "abstract": false,
-      "definitionVersion": "0.1",
+      "definitionVersion": "0.1.0",
       "description": "One stored file. Its content never changes.",
       "attributes": [
         {
@@ -519,7 +519,7 @@
       "label": "Relationship",
       "inheritsFrom": "Object",
       "abstract": true,
-      "definitionVersion": "0.1",
+      "definitionVersion": "0.1.0",
       "description": "A typed link from one object, the source, to another, the target.",
       "attributes": [
         {
@@ -559,7 +559,7 @@
       "label": "Has Metadata Set",
       "inheritsFrom": "Relationship",
       "abstract": false,
-      "definitionVersion": "0.1",
+      "definitionVersion": "0.1.0",
       "description": "Connects an Item Revision to its primary Metadata Set.",
       "attributes": [],
       "sourceType": "ItemRevision",
@@ -573,7 +573,7 @@
       "label": "Has Dataset",
       "inheritsFrom": "Relationship",
       "abstract": false,
-      "definitionVersion": "0.1",
+      "definitionVersion": "0.1.0",
       "description": "Connects an Item Revision to a Dataset that belongs to it.",
       "attributes": [],
       "sourceType": "ItemRevision",
@@ -589,7 +589,7 @@
       "label": "Has BOM",
       "inheritsFrom": "Relationship",
       "abstract": false,
-      "definitionVersion": "0.1",
+      "definitionVersion": "0.1.0",
       "description": "Connects a Part Revision to its BOM.",
       "attributes": [],
       "sourceType": "PartRevision",
@@ -603,7 +603,7 @@
       "label": "BOM Line",
       "inheritsFrom": "Relationship",
       "abstract": false,
-      "definitionVersion": "0.1",
+      "definitionVersion": "0.1.0",
       "description": "States that an assembly uses a quantity of a child Part.",
       "attributes": [
         {
@@ -654,7 +654,7 @@
       "label": "Describes",
       "inheritsFrom": "Relationship",
       "abstract": false,
-      "definitionVersion": "0.1",
+      "definitionVersion": "0.1.0",
       "description": "States that a Document applies to a Part.",
       "attributes": [],
       "sourceType": "DocumentRevision",
@@ -670,7 +670,7 @@
       "label": "Dataset Reference",
       "inheritsFrom": "Relationship",
       "abstract": false,
-      "definitionVersion": "0.1",
+      "definitionVersion": "0.1.0",
       "description": "States that the files in one Dataset Version depend on the files in another.",
       "attributes": [
         {
@@ -701,7 +701,7 @@
       "label": "Release Record",
       "inheritsFrom": "Object",
       "abstract": false,
-      "definitionVersion": "0.1",
+      "definitionVersion": "0.1.0",
       "description": "The exact content that was released for one Item Revision.",
       "attributes": [
         {
@@ -750,7 +750,7 @@
       "label": "Baseline",
       "inheritsFrom": "Object",
       "abstract": false,
-      "definitionVersion": "0.1",
+      "definitionVersion": "0.1.0",
       "description": "A permanent record of an assembly at a point in time.",
       "attributes": [
         {
@@ -801,7 +801,7 @@
       "label": "Baseline Entry",
       "inheritsFrom": "Object",
       "abstract": false,
-      "definitionVersion": "0.1",
+      "definitionVersion": "0.1.0",
       "description": "One position in the structure that a Baseline records.",
       "attributes": [
         {
@@ -873,7 +873,7 @@
       "label": "Actor",
       "inheritsFrom": "Object",
       "abstract": true,
-      "definitionVersion": "0.1",
+      "definitionVersion": "0.1.0",
       "description": "Whoever performs an action: a person or an AI agent.",
       "attributes": [
         {
@@ -900,7 +900,7 @@
       "label": "User",
       "inheritsFrom": "Actor",
       "abstract": false,
-      "definitionVersion": "0.1",
+      "definitionVersion": "0.1.0",
       "description": "A person who uses the system.",
       "attributes": [
         {
@@ -919,7 +919,7 @@
       "label": "AI Agent",
       "inheritsFrom": "Actor",
       "abstract": false,
-      "definitionVersion": "0.1",
+      "definitionVersion": "0.1.0",
       "description": "A software agent that acts in the system.",
       "attributes": [
         {
@@ -948,7 +948,7 @@
       "label": "Group",
       "inheritsFrom": "Object",
       "abstract": false,
-      "definitionVersion": "0.1",
+      "definitionVersion": "0.1.0",
       "description": "A named set of users, such as a department or a project team.",
       "attributes": [
         {
@@ -987,7 +987,7 @@
       "label": "Audit Event",
       "inheritsFrom": "Object",
       "abstract": false,
-      "definitionVersion": "0.1",
+      "definitionVersion": "0.1.0",
       "description": "A permanent record of one action. The inherited createdBy and createdAt say who performed it and when.",
       "attributes": [
         {
@@ -1047,7 +1047,7 @@
       "label": "Definition",
       "inheritsFrom": "Object",
       "abstract": true,
-      "definitionVersion": "0.1",
+      "definitionVersion": "0.1.0",
       "description": "A rule that describes the data itself. It is what lets people and AI agents interpret everything else.",
       "attributes": [
         {
@@ -1090,7 +1090,7 @@
       "label": "Type Definition",
       "inheritsFrom": "Definition",
       "abstract": false,
-      "definitionVersion": "0.1",
+      "definitionVersion": "0.1.0",
       "description": "Describes one object or relationship type.",
       "attributes": [
         {
@@ -1166,7 +1166,7 @@
       "label": "Attribute Definition",
       "inheritsFrom": "Definition",
       "abstract": false,
-      "definitionVersion": "0.1",
+      "definitionVersion": "0.1.0",
       "description": "Describes one attribute of a type. In JSON, it is written inside its Type Definition.",
       "attributes": [
         {
@@ -1230,7 +1230,7 @@
       "label": "Dataset Type",
       "inheritsFrom": "Definition",
       "abstract": false,
-      "definitionVersion": "0.1",
+      "definitionVersion": "0.1.0",
       "description": "Describes one kind of Dataset, such as a CAD part model or a PDF.",
       "attributes": [
         {
@@ -1271,7 +1271,7 @@
       "label": "Lifecycle State",
       "inheritsFrom": "Definition",
       "abstract": false,
-      "definitionVersion": "0.1",
+      "definitionVersion": "0.1.0",
       "description": "A state an Item Revision can be in. The organization names it, and its category gives it a standard meaning.",
       "attributes": [
         {
