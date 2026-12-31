@@ -10,7 +10,21 @@ They are an example, not part of the standard. The standard does not say how dat
 | [`plmods_tools/`](plmods_tools) | Python tools that extend the data model, run the queries, and import and export data |
 | `plmods_tools/web.py` | A web app, also in Python, that uses those tools |
 
-## Get started
+## Try it without a database
+
+The demo starts a small private PostgreSQL server, loads the hinge example from the standard, and opens the web app. You need Python 3.11 or later.
+
+- **Windows:** double-click `try-it.bat` in this folder.
+- **Any system:** run these commands from this folder:
+
+  ```sh
+  pip install -r requirements-demo.txt
+  python -m plmods_tools demo
+  ```
+
+You can change anything in the demo. Its data is kept in a folder named `.plmods-demo` in your home folder. To start over, stop the demo and delete that folder.
+
+## Use your own database
 
 You need Python 3.11 or later and an empty PostgreSQL database. The tools were tested on PostgreSQL 16.
 

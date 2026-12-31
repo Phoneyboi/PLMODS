@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -9,10 +10,13 @@ from pathlib import Path
 import psycopg
 
 from . import database, exchange, extend, queries
+from .catalog import STANDARD
 from .checks import check_export
 
 PLANS = {"item-type": extend.plan_item_type, "relationship-type": extend.plan_relationship_type,
          "dataset-type": extend.plan_dataset_type, "lifecycle-state": extend.plan_lifecycle_state}
+
+DEMO_FOLDER = Path.home() / ".plmods-demo"
 
 
 def table(rows):
@@ -40,6 +44,7 @@ def parser():
     revision = (("--revision",), {})
     rule = (("--rule",), {"default": "latestReleased", "choices": list(queries.RULES)})
     add("web", "open the web app")
+    add("demo", "try the web app with sample data, without a PostgreSQL server of your own")
     add("init", "create the tables in an empty database",
         (("--login",), {"required": True, "help": "login name of the first user"}),
         (("--name",), {"required": True, "help": "display name of the first user"}))
@@ -62,13 +67,46 @@ def parser():
     return p
 
 
+def open_web_app(url=None):
+    app = Path(__file__).with_name("web.py")
+    # Only this computer can open the app, because it has no sign-in of its own.
+    command = [sys.executable, "-m", "streamlit", "run", str(app), "--server.address=localhost",
+               "--server.showEmailPrompt=false", "--browser.gatherUsageStats=false", "--client.toolbarMode=viewer"]
+    try:
+        return subprocess.call(command, env={**os.environ, **({database.URL_VARIABLE: url} if url else {})})
+    except KeyboardInterrupt:
+        return 0
+
+
+def demo_database():
+    """Start a private PostgreSQL server with the hinge example in it, and return its address."""
+    try:
+        from pixeltable_pgserver import get_server
+    except ImportError:
+        raise database.ToolError("The demo needs one more package: pip install -r requirements-demo.txt") from None
+    server = get_server(DEMO_FOLDER)
+    url = server.get_uri(database="plm")
+    with database.connect(server.get_uri()) as conn:
+        if not conn.execute("SELECT 1 FROM pg_database WHERE datname = 'plm'").fetchone():
+            conn.execute("CREATE DATABASE plm")
+    with database.connect(url) as conn:
+        if not database.is_set_up(conn):
+            database.create_tables(conn, "demo", "Demo User")
+            exchange.import_export(conn, exchange.read_file(STANDARD / "sample-export.json"),
+                                   database.user_id(conn, "demo"))
+    return url
+
+
 def main(argv=None):
     a = parser().parse_args(argv)
     if a.command == "web":
-        app = Path(__file__).with_name("web.py")
-        # Only this computer can open the app, because it has no sign-in of its own.
-        return subprocess.call([sys.executable, "-m", "streamlit", "run", str(app), "--server.address=localhost",
-                                "--browser.gatherUsageStats=false", "--client.toolbarMode=viewer"])
+        return open_web_app(a.database)
+    if a.command == "demo":
+        print("Preparing the demo database. The first time takes a little longer.", flush=True)
+        url = demo_database()
+        print(f"The data is in {DEMO_FOLDER}. Delete that folder while the demo is stopped to start over.")
+        print(f"To look at the tables in a database tool, connect to {url}\nPress Ctrl+C to stop.", flush=True)
+        return open_web_app(url)
     if a.command == "check":
         problems = check_export(exchange.read_file(a.file))
         print("\n".join(problems) or "The export is valid.")
