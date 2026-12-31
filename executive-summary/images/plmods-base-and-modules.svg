@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 510" width="760" height="510" role="img" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>Modules add functions around a stable base</title>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#b9b8b0"/></marker></defs>
+<rect width="760" height="510" fill="#ffffff"/>
+<text x="12" y="26" text-anchor="start" font-size="15" font-weight="600" fill="#1f1f1d">Modules add functions around a stable base</text>
+<rect x="12" y="44" width="736" height="312" rx="8" fill="#ececea" stroke="#b9b8b0"/>
+<text x="28" y="68" text-anchor="start" font-size="13" font-weight="600" fill="#1f1f1d">PLMODS base</text>
+<path d="M380 116V148" fill="none" stroke="#b9b8b0" stroke-width="1.25" marker-end="url(#arrow)"/>
+<path d="M380 220V268" fill="none" stroke="#b9b8b0" stroke-width="1.25" marker-end="url(#arrow)"/>
+<path d="M380 244H140V268" fill="none" stroke="#b9b8b0" stroke-width="1.25" marker-end="url(#arrow)"/>
+<path d="M380 244H620V268" fill="none" stroke="#b9b8b0" stroke-width="1.25" marker-end="url(#arrow)"/>
+<path d="M380 396V356" fill="none" stroke="#b9b8b0" stroke-width="1.25" marker-end="url(#arrow)"/>
+<rect x="210" y="60" width="340" height="56" rx="8" fill="none" stroke="#b9b8b0" stroke-width="1.25"/>
+<text x="380.0" y="84" text-anchor="middle" font-size="13" font-weight="600" fill="#1f1f1d">Item</text>
+<text x="380.0" y="102" text-anchor="middle" font-size="11.5" fill="#5f5e59">The lasting identity of a part or document</text>
+<rect x="210" y="148" width="340" height="72" rx="8" fill="none" stroke="#b9b8b0" stroke-width="1.25"/>
+<text x="380.0" y="172" text-anchor="middle" font-size="13" font-weight="600" fill="#1f1f1d">Item Revision</text>
+<text x="380.0" y="189" text-anchor="middle" font-size="11.5" fill="#5f5e59">A formal issue, such as A, B, or C</text>
+<text x="380.0" y="205" text-anchor="middle" font-size="11.5" fill="#5f5e59">Release locks its content for good</text>
+<rect x="28" y="268" width="224" height="72" rx="8" fill="none" stroke="#b9b8b0" stroke-width="1.25"/>
+<text x="140.0" y="292" text-anchor="middle" font-size="13" font-weight="600" fill="#1f1f1d">Metadata Set</text>
+<text x="140.0" y="309" text-anchor="middle" font-size="11.5" fill="#5f5e59">Attributes that describe it,</text>
+<text x="140.0" y="325" text-anchor="middle" font-size="11.5" fill="#5f5e59">such as material and mass</text>
+<rect x="268" y="268" width="224" height="72" rx="8" fill="none" stroke="#b9b8b0" stroke-width="1.25"/>
+<text x="380.0" y="292" text-anchor="middle" font-size="13" font-weight="600" fill="#1f1f1d">Datasets</text>
+<text x="380.0" y="309" text-anchor="middle" font-size="11.5" fill="#5f5e59">Managed files, such as CAD,</text>
+<text x="380.0" y="325" text-anchor="middle" font-size="11.5" fill="#5f5e59">drawings, PDF, and STEP</text>
+<rect x="508" y="268" width="224" height="72" rx="8" fill="none" stroke="#b9b8b0" stroke-width="1.25"/>
+<text x="620.0" y="292" text-anchor="middle" font-size="13" font-weight="600" fill="#1f1f1d">BOM (parts only)</text>
+<text x="620.0" y="309" text-anchor="middle" font-size="11.5" fill="#5f5e59">The components in an</text>
+<text x="620.0" y="325" text-anchor="middle" font-size="11.5" fill="#5f5e59">assembly, with quantities</text>
+<rect x="12" y="396" width="736" height="90" rx="8" fill="#2a78d6" fill-opacity="0.12" stroke="#2a78d6" stroke-width="2" stroke-dasharray="5 4"/>
+<text x="28" y="418" text-anchor="start" font-size="13" font-weight="600" fill="#1f1f1d">Optional modules</text>
+<text x="732" y="418" text-anchor="end" font-size="11.5" fill="#1f1f1d">Examples of functions left to modules</text>
+<rect x="28" y="430" width="164" height="40" rx="8" fill="none" stroke="#b9b8b0" stroke-width="1.25"/>
+<text x="110" y="454" text-anchor="middle" font-size="11.5" fill="#1f1f1d">Change management</text>
+<rect x="208" y="430" width="164" height="40" rx="8" fill="none" stroke="#b9b8b0" stroke-width="1.25"/>
+<text x="290" y="454" text-anchor="middle" font-size="11.5" fill="#1f1f1d">Classification</text>
+<rect x="388" y="430" width="164" height="40" rx="8" fill="none" stroke="#b9b8b0" stroke-width="1.25"/>
+<text x="470" y="454" text-anchor="middle" font-size="11.5" fill="#1f1f1d">Access control</text>
+<rect x="568" y="430" width="164" height="40" rx="8" fill="none" stroke="#b9b8b0" stroke-width="1.25"/>
+<text x="650" y="454" text-anchor="middle" font-size="11.5" fill="#1f1f1d">Materials management</text>
+</svg>
