@@ -3,11 +3,10 @@
 import argparse
 import json
 import os
+import sqlite3
 import subprocess
 import sys
 from pathlib import Path
-
-import psycopg
 
 from . import database, exchange, extend, queries
 from .catalog import STANDARD
@@ -16,7 +15,7 @@ from .checks import check_export
 PLANS = {"item-type": extend.plan_item_type, "relationship-type": extend.plan_relationship_type,
          "dataset-type": extend.plan_dataset_type, "lifecycle-state": extend.plan_lifecycle_state}
 
-DEMO_FOLDER = Path.home() / ".plmods-demo"
+DEMO_FILE = Path(__file__).resolve().parents[1] / "demo.db"
 
 
 def table(rows):
@@ -30,7 +29,7 @@ def table(rows):
 
 def parser():
     p = argparse.ArgumentParser(prog="python -m plmods_tools", description=__doc__)
-    p.add_argument("--database", help=f"database address (default: the {database.URL_VARIABLE} variable)")
+    p.add_argument("--database", help=f"database file (default: the {database.FILE_VARIABLE} variable)")
     sub = p.add_subparsers(dest="command", required=True)
 
     def add(name, help, *options):
@@ -44,8 +43,8 @@ def parser():
     revision = (("--revision",), {})
     rule = (("--rule",), {"default": "latestReleased", "choices": list(queries.RULES)})
     add("web", "open the web app")
-    add("demo", "try the web app with sample data, without a PostgreSQL server of your own")
-    add("init", "create the tables in an empty database",
+    add("demo", "try the web app with sample data, in a file named demo.db")
+    add("init", "create a database file with all the tables",
         (("--login",), {"required": True, "help": "login name of the first user"}),
         (("--name",), {"required": True, "help": "display name of the first user"}))
     add("create", "add a type to the data model from a JSON file",
@@ -67,34 +66,24 @@ def parser():
     return p
 
 
-def open_web_app(url=None):
+def open_web_app(file=None):
     app = Path(__file__).with_name("web.py")
     # Only this computer can open the app, because it has no sign-in of its own.
     command = [sys.executable, "-m", "streamlit", "run", str(app), "--server.address=localhost",
                "--server.showEmailPrompt=false", "--browser.gatherUsageStats=false", "--client.toolbarMode=viewer"]
     try:
-        return subprocess.call(command, env={**os.environ, **({database.URL_VARIABLE: url} if url else {})})
+        return subprocess.call(command, env={**os.environ, **({database.FILE_VARIABLE: str(file)} if file else {})})
     except KeyboardInterrupt:
         return 0
 
 
-def demo_database():
-    """Start a private PostgreSQL server with the hinge example in it, and return its address."""
-    try:
-        from pixeltable_pgserver import get_server
-    except ImportError:
-        raise database.ToolError("The demo needs one more package: pip install -r requirements-demo.txt") from None
-    server = get_server(DEMO_FOLDER)
-    url = server.get_uri(database="plm")
-    with database.connect(server.get_uri()) as conn:
-        if not conn.execute("SELECT 1 FROM pg_database WHERE datname = 'plm'").fetchone():
-            conn.execute("CREATE DATABASE plm")
-    with database.connect(url) as conn:
+def make_demo():
+    """Create the demo database with the hinge example in it, unless it is already there."""
+    with database.opened(DEMO_FILE, create=True) as conn:
         if not database.is_set_up(conn):
             database.create_tables(conn, "demo", "Demo User")
             exchange.import_export(conn, exchange.read_file(STANDARD / "sample-export.json"),
                                    database.user_id(conn, "demo"))
-    return url
 
 
 def main(argv=None):
@@ -102,16 +91,14 @@ def main(argv=None):
     if a.command == "web":
         return open_web_app(a.database)
     if a.command == "demo":
-        print("Preparing the demo database. The first time takes a little longer.", flush=True)
-        url = demo_database()
-        print(f"The data is in {DEMO_FOLDER}. Delete that folder while the demo is stopped to start over.")
-        print(f"To look at the tables in a database tool, connect to {url}\nPress Ctrl+C to stop.", flush=True)
-        return open_web_app(url)
+        make_demo()
+        print(f"The data is in {DEMO_FILE}. Delete that file to start over.\nPress Ctrl+C to stop.", flush=True)
+        return open_web_app(DEMO_FILE)
     if a.command == "check":
         problems = check_export(exchange.read_file(a.file))
         print("\n".join(problems) or "The export is valid.")
         return 1 if problems else 0
-    with database.connect(a.database) as conn:
+    with database.opened(a.database, create=a.command == "init") as conn:
         if a.command == "init":
             database.create_tables(conn, a.login, a.name)
             print("The tables are ready.")
@@ -141,7 +128,7 @@ def main(argv=None):
         else:
             name = {"find": "find_items", "where-used": "where_used"}.get(a.command, a.command)
             params = {k: v for k, v in vars(a).items() if k in queries.DEFAULTS[name]}
-            print(queries.as_sql(conn, name, **params) if getattr(a, "sql", False)
+            print(queries.as_sql(name, **params) if getattr(a, "sql", False)
                   else table(queries.run(conn, name, **params)))
     return 0
 
@@ -151,5 +138,5 @@ if __name__ == "__main__":
         sys.exit(main())
     except (database.ToolError, extend.DefinitionError, OSError, json.JSONDecodeError) as e:
         sys.exit(f"Error: {e}")
-    except psycopg.Error as e:
+    except sqlite3.Error as e:
         sys.exit(f"Database error: {e}")

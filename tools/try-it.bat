@@ -1,5 +1,5 @@
 @echo off
-rem Starts the PLMODS demo: a private PostgreSQL database with sample data, and the web app.
+rem Starts the PLMODS demo: a database file with sample data, and the web app.
 setlocal
 cd /d "%~dp0"
 if exist ".venv\ready.txt" goto start
@@ -11,7 +11,7 @@ if not defined PY goto nopython
 echo Installing the packages into the .venv folder. This happens once and can take a few minutes.
 %PY% -m venv .venv
 if errorlevel 1 goto failed
-".venv\Scripts\python.exe" -m pip install --disable-pip-version-check -r requirements-demo.txt
+".venv\Scripts\python.exe" -m pip install --disable-pip-version-check -r requirements.txt
 if errorlevel 1 goto failed
 echo ready> ".venv\ready.txt"
 

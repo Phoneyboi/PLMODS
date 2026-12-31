@@ -1,8 +1,10 @@
 # PLMODS tools
 
-These tools put the [PLM Open Data Standard](../standard/README.md) into a PostgreSQL database. With them you can create the tables, add your own Item types, and pull data out.
+These tools put the [PLM Open Data Standard](../standard/README.md) into a SQLite database. With them you can create the tables, add your own Item types, and pull data out.
 
-They are an example, not part of the standard. The standard does not say how data is stored, so you can use another database or layout and still comply.
+A SQLite database is a single file. Python already includes SQLite, so there is no database server to install.
+
+The tools are an example, not part of the standard. The standard does not say how data is stored, so you can use another database or layout and still comply.
 
 | Part | What it does |
 | --- | --- |
@@ -10,45 +12,35 @@ They are an example, not part of the standard. The standard does not say how dat
 | [`plmods_tools/`](plmods_tools) | Python tools that extend the data model, run the queries, and import and export data |
 | `plmods_tools/web.py` | A web app, also in Python, that uses those tools |
 
-## Try it without a database
+## Try the demo
 
-The demo starts a small private PostgreSQL server, loads the hinge example from the standard, and opens the web app. You need Python 3.11 or later.
+The demo opens the web app with the hinge example from the standard. You need Python 3.11 or later.
 
 - **Windows:** double-click `try-it.bat` in this folder.
 - **Any system:** run these commands from this folder:
 
   ```sh
-  pip install -r requirements-demo.txt
+  pip install -r requirements.txt
   python -m plmods_tools demo
   ```
 
-You can change anything in the demo. Its data is kept in a folder named `.plmods-demo` in your home folder. To start over, stop the demo and delete that folder.
+You can change anything in the demo. Its data is in `demo.db` in this folder. To start over, stop the demo and delete that file.
 
-## Use your own database
+## Start your own database
 
-You need Python 3.11 or later and an empty PostgreSQL database. The tools were tested on PostgreSQL 16.
-
-1. Install the Python packages, from this folder:
+1. Create the database file, with yourself as the first user:
 
    ```sh
-   pip install -r requirements.txt
+   python -m plmods_tools --database plm.db init --login mortiz --name "Maria Ortiz"
    ```
 
-2. Give the tools the address of your database.
+2. Open it in the web app:
 
    ```sh
-   export PLMODS_DATABASE_URL="postgresql://user:password@localhost:5432/plm"
+   python -m plmods_tools --database plm.db web
    ```
 
-   In Windows PowerShell, use `$env:PLMODS_DATABASE_URL = "..."` instead.
-
-3. Start the web app. It offers to create the tables the first time.
-
-   ```sh
-   python -m plmods_tools web
-   ```
-
-4. To have something to look at, open **Import and export** and import the hinge example.
+If you set the `PLMODS_DATABASE` variable to the file, you can leave out `--database`. The examples below do that. If you start the web app without a file, it asks for one.
 
 ![The page for creating an Item type, with a label, a parent type, one attribute, and the names of the three types it will create](images/create-item-type.png)
 
@@ -69,7 +61,7 @@ python -m plmods_tools create item-type examples/fastener.json --user mortiz
 ```python
 from plmods_tools import database, exchange, extend
 
-with database.connect() as conn:
+with database.opened() as conn:
     catalog = database.load_catalog(conn)
     user = database.user_id(conn, "mortiz")
     spec = exchange.read_file("examples/fastener.json")
@@ -102,16 +94,16 @@ Start with the views. They handle the joins and pick the current version for you
 
 | View | One row for each |
 | --- | --- |
-| `plm_types.part`, `plm_types.ex_fastener`, and so on | Revision of that type, with a column for each attribute. Types based on it are included |
-| `plm.revision_detail` | Revision of any item, with its number, name, and state |
-| `plm.revision_bom_line` | Line in the current BOM of each assembly revision |
-| `plm.current_content` | Metadata Set, Dataset, and BOM, with its newest version |
+| `type_part`, `type_ex_fastener`, and so on | Revision of that type, with a column for each attribute. Types based on it are included |
+| `revision_detail` | Revision of any item, with its number, name, and state |
+| `revision_bom_line` | Line in the current BOM of each assembly revision |
+| `current_content` | Metadata Set, Dataset, and BOM, with its newest version |
 
 For example, this finds the released mechanical parts that weigh more than 10 grams:
 
 ```sql
 SELECT number, name, revision, material, mass
-FROM plm_types.ex_mechanical_part
+FROM type_ex_mechanical_part
 WHERE is_latest_released AND mass > 0.010
 ORDER BY mass DESC;
 ```
@@ -120,28 +112,32 @@ This lists the parts that no assembly uses:
 
 ```sql
 SELECT p.number, p.name
-FROM plm_types.part p
+FROM type_part p
 WHERE p.is_latest
-  AND NOT EXISTS (SELECT 1 FROM plm.revision_bom_line l WHERE l.child_item_id = p.item_id);
+  AND NOT EXISTS (SELECT 1 FROM revision_bom_line l WHERE l.child_item_id = p.item_id);
 ```
 
-Larger examples are in [`sql/queries`](sql/queries). Those files mark each input as `%(name)s`, which Python fills in. To get a version that you can paste into any SQL tool, add `--sql` to a `structure`, `where-used`, or `history` command, or open **Show the SQL** in the web app.
+You can run these in any program that opens SQLite files, such as DataGrip or DB Browser for SQLite. If you use such a program to change data, run `PRAGMA foreign_keys = ON;` first. SQLite checks the references between tables only when a connection asks for it.
+
+Larger examples are in [`sql/queries`](sql/queries). Those files mark each input with a colon, such as `:number`. To get a version with the values filled in, add `--sql` to a `structure`, `where-used`, or `history` command, or open **Show the SQL** in the web app.
 
 To add a query to the Python tools, save it in `sql/queries` and list its inputs in `DEFAULTS` in `plmods_tools/queries.py`.
 
 ## How the data is stored
 
-- Every object has a row in `plm.object`, and a row with the same ID in the table for its core type. `plmods_tools/mapping.py` lists where each attribute goes.
-- A new Item type adds rows, not tables. Its attribute values are stored as JSON in `plm.metadata_set_version`, and its view shows them as normal columns. This is why adding an attribute never changes a saved version.
+- Every object has a row in the `object` table, and a row with the same ID in the table for its core type. `plmods_tools/mapping.py` lists where each attribute goes.
+- A new Item type adds rows, not tables. Its attribute values are stored as JSON in `metadata_set_version`, and its view shows them as normal columns. This is why adding an attribute never changes a saved version.
 - File names and checksums are stored, but not the files themselves. A compliant system must also store the files.
 
-You can create the tables without Python, in an empty database:
+SQLite lets one person write at a time and is not meant for a shared network folder. It suits one user, a pilot, or a small app on one computer. A team that edits data at the same time needs a database server, and the SQL would need changes for it.
+
+You can also create the tables without Python, with the SQLite command-line program:
 
 ```sh
-psql -1 -v ON_ERROR_STOP=1 -d plm -f sql/create_tables.sql -f sql/core_definitions.sql
+sqlite3 -bail plm.db ".read sql/create_tables.sql" ".read sql/core_definitions.sql"
 ```
 
-The first user is then called `admin`. You can change that name in `plm.app_user` and `plm.actor`.
+The first user is then called `admin`. You can change that name in the `app_user` and `actor` tables.
 
 ## What is and is not enforced
 
@@ -160,8 +156,5 @@ A few behaviors come from these tools and not from the standard:
 
 ```sh
 pip install pytest
-export PLMODS_TEST_DATABASE_URL="postgresql://user:password@localhost:5432/postgres"
 python -m pytest tests
 ```
-
-The tests create temporary databases on that server and delete them afterwards. Without the variable, only the tests that need no database run.

@@ -9,9 +9,8 @@ import json
 import re
 from dataclasses import dataclass
 
-from psycopg import sql
-
 from .catalog import Catalog, value_problem
+from .database import run_script
 
 TYPE_NAME = re.compile(r"[a-z][a-z0-9]*:[A-Z][A-Za-z0-9]*")
 ATTRIBUTE_NAME = re.compile(r"[a-z][A-Za-z0-9]*")
@@ -44,8 +43,7 @@ class Plan:
 
 def apply(conn, plan):
     """Run a plan. Either all of it takes effect or none of it does."""
-    with conn.transaction():
-        conn.execute(plan.sql)
+    run_script(conn, plan.sql)
 
 
 # --------------------------------------------------------------------- rules
@@ -150,8 +148,6 @@ def family_definitions(cat, spec):
         problems.append(f"'{parent}' is not an Item type with a matching Revision and Metadata Set type.")
         raise DefinitionError(problems)
     parent_revision, parent_metadata = cat.families[parent]
-    if len(view_name(name)) > 63:
-        problems.append("The name is too long. Its view name must fit in 63 characters.")
     if view_name(name) in cat.views:
         problems.append(f"The name is too close to an existing type. Both would use the view {view_name(name)}.")
     attributes = _check_attributes(cat, spec.get("attributes") or [],
@@ -181,117 +177,120 @@ def snake(name):
     return re.sub(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", "_", name).lower()
 
 
-view_name = snake
+def view_name(item_type):
+    return "type_" + snake(item_type)
 
 
-def _format(statement, *args, **kwargs):
-    """Fill in a statement. Strings become quoted literals, so any text is safe."""
-    lift = lambda v: v if isinstance(v, sql.Composable) else sql.Literal(v)
-    return sql.SQL(statement).format(*map(lift, args), **{k: lift(v) for k, v in kwargs.items()}).as_string(None)
+def literal(value):
+    """A value as it is written in SQL. Text is quoted, so any text is safe. Lists and maps become JSON."""
+    if value is None:
+        return "NULL"
+    if isinstance(value, (bool, int, float)):
+        return repr(value + 0)
+    if isinstance(value, (list, dict)):
+        value = to_json(value)
+    return "'" + value.replace("'", "''") + "'"
 
 
-def _json(value):
-    return sql.SQL("{}::jsonb").format(sql.Literal(json.dumps(value, ensure_ascii=False)))
+def to_json(value):
+    return json.dumps(value, ensure_ascii=False)
 
 
-def _array(values):
-    return sql.SQL("NULL") if values is None else sql.SQL("{}::text[]").format(sql.Literal(list(values)))
+def name_literal(name):
+    """A column or view name, quoted so that a word such as order is safe."""
+    return '"' + name.replace('"', '""') + '"'
+
+
+def insert(table, **values):
+    return f"INSERT INTO {table} ({', '.join(values)})\nVALUES ({', '.join(map(literal, values.values()))});"
+
+
+NEW_ID = "(SELECT last_id FROM tool_state)"
+
+
+def insert_object(table, core_type, type_version, actor_id, subject=None, **values):
+    """Statements that take the next ID, then add a row to the object table and to the object's own table.
+
+    `subject` is the SQL that finds the subject of an Audit Event.
+    """
+    columns, cells = ["id", *values], [NEW_ID, *map(literal, values.values())]
+    if subject:
+        columns.append("subject")
+        cells.append(subject)
+    return ["UPDATE tool_state SET last_id = last_id + 1;",
+            "INSERT INTO object (id, type, core_type, type_version, created_by)\n"
+            f"VALUES ({NEW_ID}, {literal(core_type)}, {literal(core_type)}, {literal(type_version)}, "
+            f"{literal(actor_id)});",
+            f"INSERT INTO {table} ({', '.join(columns)})\nVALUES ({', '.join(cells)});"]
 
 
 def _attributes_sql(type_name, attributes, start=1):
-    return [_format(
-        "INSERT INTO plm.attribute_definition (type_name, name, position, label, description, data_type,\n"
-        "    required, multiple, unit, allowed_values, example)\n"
-        "VALUES ({}, {}, {}, {}, {},\n    {}, {}, {}, {}, {}, {});",
-        type_name, a["name"], i, a.get("label"), a["description"], a["dataType"], a["required"], a["multiple"],
-        a.get("unit"), _array(a.get("allowedValues")), _json(a["example"]) if "example" in a else None)
-        for i, a in enumerate(attributes, start)]
+    return [insert("attribute_definition", type_name=type_name, name=a["name"], position=i, label=a.get("label"),
+                   description=a["description"], data_type=a["dataType"], required=a["required"],
+                   multiple=a["multiple"], unit=a.get("unit"), allowed_values=a.get("allowedValues"),
+                   example=to_json(a["example"]) if "example" in a else None)
+            for i, a in enumerate(attributes, start)]
 
 
-def _definition_version_sql(d):
-    return _format("INSERT INTO plm.type_definition_version (type_name, definition_version, definition)\n"
-                   "VALUES ({}, {}, {});", d["name"], d["definitionVersion"], _json(d))
-
-
-def _object_and(table, columns, values, core_type, type_version, actor_id):
-    """Insert into plm.object, then into the object's own table under the same id."""
-    return _format(
-        "WITH o AS (\n    INSERT INTO plm.object (type, core_type, type_version, created_by)\n"
-        "    VALUES ({t}, {t}, {v}, {actor}) RETURNING id\n)\n"
-        "INSERT INTO plm.{table} (id, {columns})\nSELECT o.id, {values} FROM o;",
-        t=core_type, v=type_version, actor=actor_id, table=sql.Identifier(table),
-        columns=sql.SQL(", ").join(map(sql.Identifier, columns)),
-        values=sql.SQL(", ").join(v if isinstance(v, sql.Composable) else sql.Literal(v) for v in values))
+def definition_version_sql(d):
+    return insert("type_definition_version", type_name=d["name"], definition_version=d["definitionVersion"],
+                  definition=d)
 
 
 def type_definition_sql(d, core_version, actor_id):
     """The statements that store one type definition."""
-    fields = {"name": "name", "label": "label", "description": "description",
-              "definition_version": "definitionVersion", "inherits_from": "inheritsFrom", "abstract": "abstract",
-              "source_type": "sourceType", "target_type": "targetType",
-              "targets_per_source": "targetsPerSource", "sources_per_target": "sourcesPerTarget"}
-    out = [_object_and("type_definition", fields, [d.get(k) for k in fields.values()],
-                       "TypeDefinition", core_version, actor_id)]
+    out = insert_object("type_definition", "TypeDefinition", core_version, actor_id,
+                        name=d["name"], label=d["label"], description=d["description"],
+                        definition_version=d["definitionVersion"], inherits_from=d.get("inheritsFrom"),
+                        abstract=d["abstract"], source_type=d.get("sourceType"), target_type=d.get("targetType"),
+                        targets_per_source=d.get("targetsPerSource"), sources_per_target=d.get("sourcesPerTarget"))
     out += _attributes_sql(d["name"], d.get("attributes", []))
-    for i, r in enumerate(d.get("allowedDatasets", []), 1):
-        out.append(_format("INSERT INTO plm.allowed_dataset (revision_type, dataset_type, relationship_type, "
-                           "count, position)\nVALUES ({}, {}, {}, {}, {});",
-                           d["name"], r["datasetType"], r["relationshipType"], r["count"], i))
-    out.append(_definition_version_sql(d))
-    return out
+    out += [insert("allowed_dataset", revision_type=d["name"], dataset_type=r["datasetType"],
+                   relationship_type=r["relationshipType"], count=r["count"], position=i)
+            for i, r in enumerate(d.get("allowedDatasets", []), 1)]
+    return out + [definition_version_sql(d)]
 
 
 def audit_sql(action, actor_id, subject_table, subject_name, details, core_version):
     """The Audit Event for a change to a definition. `subject_table` holds the definition, by name."""
-    return _object_and(
-        "audit_event", ["action", "subject", "details"],
-        [action, sql.SQL("(SELECT id FROM plm.{} WHERE name = {})").format(
-            sql.Identifier(subject_table), sql.Literal(subject_name)), details],
-        "AuditEvent", core_version, actor_id)
+    return insert_object("audit_event", "AuditEvent", core_version, actor_id, action=action, details=details,
+                         subject=f"(SELECT id FROM {subject_table} WHERE name = {literal(subject_name)})")
+
+
+def _comment(text):
+    return "-- " + " ".join(text.split())
 
 
 def view_sql(cat, item_type, replace=False):
     """The view that shows one Item type as a plain table, with a column for each attribute."""
-    view = sql.Identifier("plm_types", view_name(item_type))
-    casts = {"string": "text", "text": "text", "integer": "bigint", "decimal": "numeric",
-             "boolean": "boolean", "date": "date", "dateTime": "timestamptz"}
-    columns, comments, used = [], [], set(VIEW_COLUMNS)
+    view, columns, used = name_literal(view_name(item_type)), [], set(VIEW_COLUMNS)
     for _, a in cat.custom_attributes(cat.families[item_type][1]):
         column = snake(a["name"])
         while column in used:
             column = "attr_" + column
         used.add(column)
-        if a["multiple"]:
-            value = sql.SQL("m.values -> {}").format(sql.Literal(a["name"]))
-        else:
-            value = sql.SQL("(m.values ->> {})::" + casts.get(a["dataType"], "text")).format(sql.Literal(a["name"]))
-        columns.append(sql.SQL(",\n       {} AS {}").format(value, sql.Identifier(column)))
-        comments.append(_format("COMMENT ON COLUMN {}.{} IS {};", view, sql.Identifier(column),
-                                a["description"] + (f" Unit: {a['unit']}." if a.get("unit") else "")))
-    fixed = ["d.number", "d.name", "d.item_type", "d.revision", "d.revision_sequence", "d.state",
-             "d.state_category", "d.released_at", "d.is_latest_released", "d.is_latest",
-             "m.metadata_version", "d.item_id", "d.revision_id"]
-    out = [_format("DROP VIEW {};", view)] if replace else []
-    out.append(_format(
-        "CREATE VIEW {} AS\nSELECT " + ", ".join(fixed) + "{}\n"
-        "FROM plm.revision_detail d\nJOIN plm.revision_metadata m ON m.revision_id = d.revision_id\n"
-        "WHERE d.item_type IN (SELECT plm.subtypes({}));", view, sql.Composed(columns), item_type))
-    out.append(_format("COMMENT ON VIEW {} IS {};", view, "One row per revision. "
-                       + cat.types[item_type]["description"]))
-    return out + comments
+        path = literal('$."' + a["name"] + '"')
+        columns.append(f"    -- {_comment(a['description'])[3:]}" + (f" Unit: {a['unit']}." if a.get("unit") else "")
+                       + f"\n    json_extract(m.attribute_values, {path}) AS {name_literal(column)}")
+    fixed = ("d.number, d.name, d.item_type, d.revision, d.revision_sequence, d.state, d.state_category,\n"
+             "    d.released_at, d.is_latest_released, d.is_latest, m.metadata_version, d.item_id, d.revision_id")
+    create = (f"CREATE VIEW {view} AS\n{_comment('One row per revision. ' + cat.types[item_type]['description'])}\n"
+              "SELECT\n    " + ",\n".join([fixed, *columns]) + "\n"
+              "FROM revision_detail d\nJOIN revision_metadata m ON m.revision_id = d.revision_id\n"
+              f"WHERE d.item_type IN (SELECT name FROM subtype WHERE ancestor = {literal(item_type)});")
+    return [f"DROP VIEW {view};", create] if replace else [create]
 
 
 def family_sql(cat, item_type):
     """Record which types form a family, and create its view."""
     revision, metadata = cat.families[item_type]
-    return [_format("INSERT INTO plm.item_family (item_type, revision_type, metadata_set_type, view_name)\n"
-                    "VALUES ({}, {}, {}, {});", item_type, revision, metadata, view_name(item_type)),
-            *view_sql(cat, item_type)]
+    return [insert("item_family", item_type=item_type, revision_type=revision, metadata_set_type=metadata,
+                   view_name=view_name(item_type)), *view_sql(cat, item_type)]
 
 
 def script(title, statements):
     header = "\n".join("-- " + line for line in title.splitlines())
-    return header + "\n\n" + "\n\n".join(statements) + "\n"
+    return "\n\n".join([header, "PRAGMA foreign_keys = ON;", "BEGIN IMMEDIATE;", *statements, "COMMIT;"]) + "\n"
 
 
 # ---------------------------------------------------------------------- plans
@@ -310,8 +309,8 @@ def plan_item_type(cat, spec, actor_id):
     statements = [s for d in definitions for s in type_definition_sql(d, core, actor_id)]
     statements += family_sql(new, name)
     names = ", ".join(d["name"] for d in definitions)
-    statements.append(audit_sql("create", actor_id, "type_definition", name, f"Created the types {names}.", core))
-    summary = f"Create {names}, and the view plm_types.{view_name(name)}."
+    statements += audit_sql("create", actor_id, "type_definition", name, f"Created the types {names}.", core)
+    summary = f"Create {names}, and the view {view_name(name)}."
     return Plan(summary, definitions, script(summary, statements))
 
 
@@ -352,16 +351,16 @@ def plan_add_attributes(cat, item_type, attributes, actor_id):
             statements += _attributes_sql(name, clean, len(old.get("attributes", [])) + 1)
         new_types[name] = d
         definitions.append(d)
-        statements += [_format("UPDATE plm.type_definition SET definition_version = {} WHERE name = {};",
-                               d["definitionVersion"], name), _definition_version_sql(d)]
+        statements += [f"UPDATE type_definition SET definition_version = {literal(d['definitionVersion'])} "
+                       f"WHERE name = {literal(name)};", definition_version_sql(d)]
     new = Catalog(new_types, cat.dataset_types, cat.families, cat.views)
     for family, (_, metadata) in cat.families.items():
         if metadata in affected:
             statements += view_sql(new, family, replace=True)
     added = ", ".join(a["name"] for a in clean)
     versions = ", ".join(f"{d['name']} is now version {d['definitionVersion']}" for d in definitions)
-    statements.append(audit_sql("change", actor_id, "type_definition", target,
-                                f"Added {added} to {target}. {versions}.", core))
+    statements += audit_sql("change", actor_id, "type_definition", target,
+                            f"Added {added} to {target}. {versions}.", core)
     summary = f"Add {added} to {target}. {versions}."
     return Plan(summary, definitions, script(summary, statements))
 
@@ -399,8 +398,9 @@ def plan_relationship_type(cat, spec, actor_id):
          "definitionVersion": "1.0", "description": spec["description"].strip(), "attributes": attributes, **ends}
     core = _core_version(cat)
     summary = f"Create the relationship type {d['name']}."
-    return Plan(summary, [d], script(summary, type_definition_sql(d, core, actor_id) + [
-        audit_sql("create", actor_id, "type_definition", d["name"], f"Created the type {d['name']}.", core)]))
+    return Plan(summary, [d], script(summary, type_definition_sql(d, core, actor_id)
+                                     + audit_sql("create", actor_id, "type_definition", d["name"],
+                                                 f"Created the type {d['name']}.", core)))
 
 
 def _plan_simple(cat, table, core_type, spec, fields, problems, actor_id):
@@ -415,13 +415,11 @@ def _plan_simple(cat, table, core_type, spec, fields, problems, actor_id):
     core = _core_version(cat)
     d = {"name": name, "label": spec["label"].strip(), "description": spec["description"].strip(),
          "definitionVersion": "1.0", **{k: spec[k] for k in fields.values()}}
-    values = [d["name"], d["label"], d["description"], "1.0",
-              *(_array(d[k]) if isinstance(d[k], list) else d[k] for k in fields.values())]
     summary = f"Create the {cat.types[core_type]['label']} {name}."
-    return Plan(summary, [d], script(summary, [
-        _object_and(table, ["name", "label", "description", "definition_version", *fields], values,
-                    core_type, core, actor_id),
-        audit_sql("create", actor_id, table, name, summary.replace("Create ", "Created ", 1), core)]))
+    return Plan(summary, [d], script(summary, insert_object(
+        table, core_type, core, actor_id, name=name, label=d["label"], description=d["description"],
+        definition_version="1.0", **{column: d[k] for column, k in fields.items()})
+        + audit_sql("create", actor_id, table, name, summary.replace("Create ", "Created ", 1), core)))
 
 
 def plan_dataset_type(cat, spec, actor_id):

@@ -9,6 +9,13 @@ TABLES = {
     "Object": ("object", {
         "id": "id", "type": "type", "typeVersion": "type_version",
         "createdBy": "created_by", "createdAt": "created_at"}),
+    "DatasetType": ("dataset_type", {
+        "name": "name", "label": "label", "description": "description",
+        "definitionVersion": "definition_version", "application": "application",
+        "fileExtensions": "file_extensions", "defaultRole": "default_role"}),
+    "LifecycleState": ("lifecycle_state", {
+        "name": "name", "label": "label", "description": "description",
+        "definitionVersion": "definition_version", "category": "category"}),
     "Item": ("item", {"number": "number", "name": "name"}),
     "ItemRevision": ("item_revision", {
         "item": "item_id", "revisionLabel": "revision_label", "revisionSequence": "revision_sequence",
@@ -21,11 +28,11 @@ TABLES = {
     "Version": ("version", {
         "versionedObject": "versioned_object_id", "versionNumber": "version_number", "comment": "comment"}),
     "MetadataSetVersion": ("metadata_set_version", {
-        "valuesTypeVersion": "values_type_version", "values": "values"}),
+        "valuesTypeVersion": "values_type_version", "values": "attribute_values"}),
     "DatasetVersion": ("dataset_version", {"applicationVersion": "application_version"}),
     "BOMVersion": ("bom_version", {}),
     "File": ("file", {"fileName": "file_name", "sizeBytes": "size_bytes", "checksum": "checksum"}),
-    "Relationship": ("relationship", {"source": "source_id", "target": "target_id", "values": "values"}),
+    "Relationship": ("relationship", {"source": "source_id", "target": "target_id", "values": "attribute_values"}),
     "BOMLine": ("bom_line", {
         "lineKey": "line_key", "findNumber": "find_number", "quantity": "quantity", "unit": "unit"}),
     "DatasetReference": ("dataset_reference", {"purpose": "purpose"}),
@@ -47,13 +54,6 @@ TABLES = {
     "AuditEvent": ("audit_event", {
         "action": "action", "subject": "subject", "responsibleUser": "responsible_user_id",
         "details": "details"}),
-    "DatasetType": ("dataset_type", {
-        "name": "name", "label": "label", "description": "description",
-        "definitionVersion": "definition_version", "application": "application",
-        "fileExtensions": "file_extensions", "defaultRole": "default_role"}),
-    "LifecycleState": ("lifecycle_state", {
-        "name": "name", "label": "label", "description": "description",
-        "definitionVersion": "definition_version", "category": "category"}),
 }
 
 # Attributes that hold a list of references: (core type, attribute): (table, owner column, member column)
@@ -66,7 +66,9 @@ LISTS = {
     ("Group", "members"): ("user_group_member", "group_id", "user_id"),
 }
 
-JSON_ATTRIBUTES = {"values"}
+# Attributes that are stored as JSON text, and as 0 or 1
+JSON_ATTRIBUTES = {"values", "fileExtensions"}
+BOOLEAN_ATTRIBUTES = {"active"}
 
 # Columns that repeat a value from another table: core type: {column: attribute}
 EXTRA_COLUMNS = {"BOMLine": {"bom_version_id": "source", "child_item_id": "target"}}

@@ -1,1 +1,1 @@
-"""Python tools for a PostgreSQL database that follows the PLM Open Data Standard."""
+"""Python tools for a SQLite database that follows the PLM Open Data Standard."""

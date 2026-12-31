@@ -6,10 +6,10 @@ and exchange.py, so anything you can do here you can also do from your own Pytho
 
 import json
 import os
+import sqlite3
 import sys
 from pathlib import Path
 
-import psycopg
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -49,7 +49,7 @@ def show_rows(rows, empty="Nothing found.", code=None):
 
 
 def show_query(name, empty="Nothing found.", **params):
-    show_rows(queries.run(conn, name, **params), empty, queries.as_sql(conn, name, **params))
+    show_rows(queries.run(conn, name, **params), empty, queries.as_sql(name, **params))
 
 
 def preview_and_run(plan_function, button, key):
@@ -206,7 +206,7 @@ def supporting_types():
 
     with files:
         show_rows(conn.execute("SELECT name, label, application, file_extensions, default_role, description "
-                               "FROM plm.dataset_type ORDER BY name").fetchall(), "There are no Dataset types yet.")
+                               "FROM dataset_type ORDER BY name").fetchall(), "There are no Dataset types yet.")
         st.subheader("Add a Dataset type")
         spec = basics("d", "ex:STEPModel")
         left, middle, right = st.columns(3)
@@ -236,9 +236,8 @@ def supporting_types():
             preview_and_run(lambda: extend.plan_relationship_type(catalog, spec, actor_id),
                             "Create the relationship type", "cr")
     with states:
-        show_rows(conn.execute("SELECT name, label, category, description FROM plm.lifecycle_state "
-                               "ORDER BY array_position(ARRAY['Working','Released','Obsolete'], category), name"
-                               ).fetchall(), "There are no lifecycle states yet. The standard needs at least one in "
+        show_rows(conn.execute("SELECT name, label, category, description FROM lifecycle_state "
+                               "ORDER BY category = 'Obsolete', category = 'Released', name").fetchall(), "There are no lifecycle states yet. The standard needs at least one in "
                                              "each category.")
         st.subheader("Add a lifecycle state")
         spec = basics("s", "ex:InReview")
@@ -254,7 +253,7 @@ def explore():
     item_type = right.selectbox("Type", [None, *catalog.families], format_func=lambda t: t or "All types")
     found = queries.run(conn, "find_items", search=search, item_type=item_type)
     show_rows(found, "No items match. If the database is empty, import an export file first.",
-              queries.as_sql(conn, "find_items", search=search, item_type=item_type))
+              queries.as_sql("find_items", search=search, item_type=item_type))
     if not found:
         return
     names = {r["number"]: r["name"] for r in found}
@@ -333,26 +332,27 @@ def import_export():
 
 def set_up():
     st.title("Set up the database")
-    st.write("This database has no PLMODS tables yet. Enter the first user, then create the tables.")
+    st.write("This file is empty. Enter the first user, then create the tables.")
     login = st.text_input("Login name")
     name = st.text_input("Display name")
     with st.expander("Show the SQL that will run"):
-        st.write("The two scripts are `sql/create_tables.sql` and `sql/core_definitions.sql`.")
-        st.code((database.SQL / "create_tables.sql").read_text(encoding="utf-8"), language="sql")
+        for script in ("create_tables.sql", "core_definitions.sql"):
+            st.write(f"`sql/{script}`")
+            st.code((database.SQL / script).read_text(encoding="utf-8"), language="sql", height=300)
     if st.button("Create the tables", type="primary"):
         database.create_tables(conn, login, name)
         finish("The tables are ready.")
 
 
-def connect_page():
-    st.title("Connect to your database")
-    st.write("Enter the address of a PostgreSQL database that you can change. It is kept only for this browser session.")
-    with st.form("connect"):
-        url = st.text_input("Database address", type="password",
-                            placeholder="postgresql://user:password@localhost:5432/plm")
-        if st.form_submit_button("Connect", type="primary"):
-            database.connect(url).close()
-            st.session_state["url"] = url
+def open_page():
+    st.title("Open a database")
+    st.write("A PLMODS database is one file on your computer.")
+    with st.form("open"):
+        name = st.text_input("Database file", placeholder=str(Path.home() / "plm.db"), help="The full path")
+        create = st.checkbox("Create this file if it does not exist")
+        if st.form_submit_button("Open", type="primary"):
+            database.connect(name, create).close()
+            st.session_state["file"] = name
             st.rerun()
 
 
@@ -362,11 +362,11 @@ st.set_page_config(page_title="PLMODS tools", layout="wide")
 if message := st.session_state.pop("done", None):
     st.success(message)
 try:
-    url = st.session_state.get("url") or os.environ.get(database.URL_VARIABLE)
-    if not url:
-        connect_page()
+    file = st.session_state.get("file") or os.environ.get(database.FILE_VARIABLE)
+    if not file:
+        open_page()
         st.stop()
-    with database.connect(url) as conn:
+    with database.opened(file) as conn:
         if not database.is_set_up(conn):
             st.navigation([st.Page(set_up, title="Set up")]).run()
             st.stop()
@@ -382,11 +382,11 @@ try:
             actor_id = st.selectbox("You are", list(people), key="actor", index=None if len(people) > 1 else 0,
                                     format_func=lambda i: people[i]["name"], placeholder="Choose a user",
                                     help="Changes are recorded under this name. This is not a sign-in.")
-            st.caption(f"Connected to the database {conn.info.dbname}")
+            st.caption(f"Database: {Path(file).name}")
         page.run()
 except exchange.ImportProblem as e:
     show_problems(e.problems)
 except database.ToolError as e:
     st.error(str(e))
-except psycopg.Error as e:
+except sqlite3.Error as e:
     st.error(f"The database reported a problem: {e}")

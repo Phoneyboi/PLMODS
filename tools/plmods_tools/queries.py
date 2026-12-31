@@ -1,12 +1,12 @@
 """Pull data out. Each query is a file in sql/queries, so you can read it, copy it, or add your own."""
 
 import json
-
-import psycopg
-from psycopg import sql
+import re
 
 from .catalog import SQL
 from .database import ToolError, load_catalog
+from .exchange import plain_number
+from .extend import literal, name_literal
 
 QUERIES = SQL / "queries"
 
@@ -35,45 +35,45 @@ def _fill(name, params):
 
 def run(conn, name, **params):
     """The rows of one query, as a list of dictionaries."""
-    return conn.execute((QUERIES / f"{name}.sql").read_text(encoding="utf-8"), _fill(name, params)).fetchall()
+    rows = conn.execute((QUERIES / f"{name}.sql").read_text(encoding="utf-8"), _fill(name, params))
+    return [{k: plain_number(v) for k, v in r.items()} for r in rows]
 
 
-def as_sql(conn, name, **params):
+def as_sql(name, **params):
     """The same query with its values filled in, ready to paste into any SQL tool."""
-    return psycopg.ClientCursor(conn).mogrify(
-        (QUERIES / f"{name}.sql").read_text(encoding="utf-8"), _fill(name, params))
+    values = _fill(name, params)
+    return re.sub(r":(\w+)", lambda m: literal(values[m[1]]), (QUERIES / f"{name}.sql").read_text(encoding="utf-8"))
 
 
 def type_table(conn, item_type):
-    """Every revision of one Item type, from its view."""
-    row = conn.execute("SELECT view_name FROM plm.item_family WHERE item_type = %s", [item_type]).fetchone()
+    """Every revision of one Item type, from its view, and the SQL that reads it."""
+    row = conn.execute("SELECT view_name FROM item_family WHERE item_type = ?", [item_type]).fetchone()
     if not row:
         raise ToolError(f"'{item_type}' is not an Item type with a view in this database.")
-    statement = sql.SQL("SELECT * FROM {} ORDER BY number, revision_sequence").format(
-        sql.Identifier("plm_types", row["view_name"]))
-    return conn.execute(statement).fetchall(), statement.as_string(conn)
+    statement = f"SELECT * FROM {name_literal(row['view_name'])} ORDER BY number, revision_sequence"
+    return conn.execute(statement).fetchall(), statement
 
 
 def resolved_view(conn, number, revision=None, rule="latestReleased"):
     """One revision and all its data as a single record, as described in section 8.2 of the standard."""
     if rule not in RULES:
         raise ToolError("The rule must be latestReleased or latest.")
-    where = "d.revision = %(revision)s" if revision else f"d.{RULES[rule]}"
+    where = "d.revision = :revision" if revision else f"d.{RULES[rule]}"
     d = conn.execute(
-        "SELECT d.*, a.name AS released_by_name, m.metadata_set_type, m.metadata_version, m.values "
-        "FROM plm.revision_detail d LEFT JOIN plm.actor a ON a.id = d.released_by "
-        "JOIN plm.revision_metadata m ON m.revision_id = d.revision_id "
-        f"WHERE d.number = %(number)s AND {where}", {"number": number, "revision": revision}).fetchone()
+        "SELECT d.*, a.name AS released_by_name, m.metadata_set_type, m.metadata_version, m.attribute_values "
+        "FROM revision_detail d LEFT JOIN actor a ON a.id = d.released_by "
+        "JOIN revision_metadata m ON m.revision_id = d.revision_id "
+        f"WHERE d.number = :number AND {where}", {"number": number, "revision": revision}).fetchone()
     if not d:
         raise ToolError(f"Item {number} has no revision that matches.")
-    from .exchange import _plain  # the same number and date forms as an export
-    metadata = [{"name": a["name"], "value": d["values"][a["name"]], **({"unit": a["unit"]} if a.get("unit") else {}),
+    values = json.loads(d["attribute_values"])
+    metadata = [{"name": a["name"], "value": values[a["name"]], **({"unit": a["unit"]} if a.get("unit") else {}),
                  "definedBy": t, "description": a["description"]}
-                for t, a in load_catalog(conn).custom_attributes(d["metadata_set_type"]) if a["name"] in d["values"]]
-    released = {"releasedBy": d["released_by_name"], "releasedAt": _plain(d["released_at"])} if d["released_at"] else {}
+                for t, a in load_catalog(conn).custom_attributes(d["metadata_set_type"]) if a["name"] in values]
+    released = {"releasedBy": d["released_by_name"], "releasedAt": d["released_at"]} if d["released_at"] else {}
     tree = run(conn, "structure", number=number, revision=d["revision"], rule=rule)
     bom = [{"findNumber": r["find_number"], "number": r["number"], "name": r["name"], "revision": r["revision"],
-            "quantity": _plain(r["quantity"]), "unit": r["unit"], **({"problem": r["problem"]} if r["problem"] else {})}
+            "quantity": plain_number(r["quantity"]), "unit": r["unit"], **({"problem": r["problem"]} if r["problem"] else {})}
            for r in tree if r["level"] == 1]
     return {
         "view": "resolved", "selectionRule": rule,
@@ -81,12 +81,12 @@ def resolved_view(conn, number, revision=None, rule="latestReleased"):
         "revision": {"id": d["revision_id"], "label": d["revision"], "sequence": d["revision_sequence"],
                      "state": d["state"], "stateCategory": d["state_category"], **released},
         "metadataVersion": d["metadata_version"], "metadata": metadata,
-        "datasets": run(conn, "datasets", number=number, revision=d["revision"]),
+        "datasets": [{**r, "files": json.loads(r["files"])}
+                     for r in run(conn, "datasets", number=number, revision=d["revision"])],
         "bom": bom or None,
-        "usedIn": [{"number": r["number"], "revision": r["revision"], "quantity": _plain(r["quantity"]),
+        "usedIn": [{"number": r["number"], "revision": r["revision"], "quantity": plain_number(r["quantity"]),
                     "unit": r["unit"]} for r in run(conn, "where_used", number=number, max_level=1)]}
 
 
 def to_json(value):
-    from .exchange import _plain
-    return json.dumps(value, indent=2, ensure_ascii=False, default=_plain)
+    return json.dumps(value, indent=2, ensure_ascii=False)

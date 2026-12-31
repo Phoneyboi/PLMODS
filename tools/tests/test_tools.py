@@ -1,50 +1,40 @@
-"""Run from the tools folder with `python -m pytest tests`.
-
-The database tests need PLMODS_TEST_DATABASE_URL, the address of a PostgreSQL server where
-the user can create databases. Each test makes its own database and deletes it afterwards.
-"""
+"""Run from the tools folder with `python -m pytest tests`. Each test makes its own database file."""
 
 import copy
 import json
-import os
 import re
-import uuid
+import sqlite3
 
-import psycopg
 import pytest
-from psycopg.conninfo import make_conninfo
 
 from plmods_tools import build_core_sql, database, exchange, extend, mapping, queries
-from plmods_tools.__main__ import main
+from plmods_tools.__main__ import main, make_demo
 from plmods_tools.catalog import SQL, STANDARD, Catalog, core_definitions
 from plmods_tools.checks import check_export
 
-SERVER = os.environ.get("PLMODS_TEST_DATABASE_URL")
 SAMPLE = exchange.read_file(STANDARD / "sample-export.json")
 FASTENER = exchange.read_file(SQL.parent / "examples" / "fastener.json")
 
 
 @pytest.fixture
-def new_database():
-    if not SERVER:
-        pytest.skip("PLMODS_TEST_DATABASE_URL is not set")
+def new_database(tmp_path):
     made = []
-    with psycopg.connect(SERVER, autocommit=True) as server:
-        def make():
-            made.append("plmods_test_" + uuid.uuid4().hex[:12])
-            server.execute(f"CREATE DATABASE {made[-1]}")
-            url = make_conninfo(SERVER, dbname=made[-1])
-            conn = database.connect(url)
-            database.create_tables(conn, "hutch", "Test User")
-            conn.url = url
-            conns.append(conn)
-            return conn
-        conns = []
-        yield make
-        for c in conns:
-            c.close()
-        for name in made:
-            server.execute(f"DROP DATABASE {name} WITH (FORCE)")
+
+    def make():
+        file = tmp_path / f"{len(made)}.db"
+        made.append(database.connect(file, create=True))
+        database.create_tables(made[-1], "hutch", "Test User")
+        return made[-1]
+    yield make
+    for conn in made:
+        # References must hold after every test, including the ones that check a refusal.
+        assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
+        assert conn.execute("SELECT importing FROM tool_state").fetchone() == {"importing": 0}
+        conn.close()
+
+
+def file_of(conn):
+    return conn.execute("PRAGMA database_list").fetchone()["file"]
 
 
 @pytest.fixture
@@ -66,7 +56,7 @@ def create(conn, plan_function, *args):
 
 def core_catalog():
     return Catalog(core_definitions(), ["ex:PDF"],
-                   {n: (n + "Revision", n + "MetadataSet") for n in ("Part", "Document")}, ["part", "document"])
+                   {n: (n + "Revision", n + "MetadataSet") for n in ("Part", "Document")}, ["type_part", "type_document"])
 
 
 def richer_sample():
@@ -207,15 +197,15 @@ def test_queries_on_the_hinge(loaded):
     assert any("Two digits were swapped" in r["details"] or "0.081" in r["details"]
                for r in queries.run(loaded, "history", number="100102") if r["details"])
     rows, _ = queries.type_table(loaded, "ex:MechanicalPart")
-    assert [float(r["mass"]) for r in rows if r["number"] == "100102"] == [0.081, 0.018]
+    assert [r["mass"] for r in rows if r["number"] == "100102"] == [0.081, 0.018]
     for name in ("structure", "where_used", "history", "find_items"):  # the copied SQL gives the same rows
         params = {"search": "100"} if name == "find_items" else {"number": "100100"}
-        assert loaded.execute(queries.as_sql(loaded, name, **params)).fetchall() == queries.run(loaded, name, **params)
+        assert loaded.execute(queries.as_sql(name, **params)).fetchall() == queries.run(loaded, name, **params)
 
 
 def test_structure_reports_a_gap(loaded):
-    obsolete = loaded.execute("SELECT id FROM plm.lifecycle_state WHERE category = 'Obsolete'").fetchone()["id"]
-    loaded.execute("UPDATE plm.item_revision SET lifecycle_state_id = %s WHERE item_id = '1023'", [obsolete])
+    obsolete = loaded.execute("SELECT id FROM lifecycle_state WHERE category = 'Obsolete'").fetchone()["id"]
+    loaded.execute("UPDATE item_revision SET lifecycle_state_id = ? WHERE item_id = '1023'", [obsolete])
     row = queries.run(loaded, "structure", number="100100")[1]
     assert (row["number"], row["revision"], row["problem"]) == ("100101", None, "No revision matches the rule")
 
@@ -228,15 +218,15 @@ def test_create_and_extend_a_type(loaded):
         {"name": "number", "dataType": "string", "required": True, "description": "Supplier's \"number\"; 100% o'k."}])
     cat = database.load_catalog(loaded)
     assert {cat.types[f"ex:{n}MetadataSet"]["definitionVersion"] for n in ("Fastener", "Screw")} == {"1.1"}
-    columns = loaded.execute("SELECT * FROM plm_types.ex_screw").description
-    assert [c.name for c in columns][-6:] == ["description", "default_unit", "thread_size", "length", "drive_type",
+    columns = loaded.execute("SELECT * FROM type_ex_screw").description
+    assert [c[0] for c in columns][-6:] == ["description", "default_unit", "thread_size", "length", "drive_type",
                                               "attr_number"]
     with pytest.raises(extend.DefinitionError, match="belongs to the standard"):
         create(loaded, extend.plan_add_attributes, "Part", attribute()["attributes"])
     with pytest.raises(extend.DefinitionError, match="already exists"):
         create(loaded, extend.plan_item_type, FASTENER)
-    events = loaded.execute("SELECT action FROM plm.audit_event WHERE details LIKE '%%ex:Fastener%%' "
-                            "ORDER BY id::int").fetchall()
+    events = loaded.execute("SELECT action FROM audit_event WHERE details LIKE '%ex:Fastener%' "
+                            "ORDER BY CAST(id AS integer)").fetchall()
     assert [e["action"] for e in events] == ["create", "change"]
 
 
@@ -257,7 +247,7 @@ def test_saved_values_keep_their_definition(loaded, new_database):
 
 
 def test_import_gives_new_ids_when_they_clash(db):
-    db.execute("SELECT setval('plm.object_id_seq', 1030)")
+    db.execute("UPDATE tool_state SET last_id = 1030")
     create(db, extend.plan_item_type, FASTENER)
     result = exchange.import_export(db, richer_sample(), "1")
     assert result["renumbered"] == 4 + 0  # three types and their audit event took IDs 1031 to 1034
@@ -269,9 +259,9 @@ def test_import_gives_new_ids_when_they_clash(db):
 
 
 def test_failed_import_changes_nothing(loaded):
-    count = "SELECT count(*) AS n FROM plm.object"
+    count = "SELECT count(*) AS n FROM object"
     before = loaded.execute(count).fetchone()
-    with pytest.raises(exchange.ImportProblem, match="100100|already"):
+    with pytest.raises(exchange.ImportProblem, match="item.number"):
         exchange.import_export(loaded, SAMPLE, "1")
     assert loaded.execute(count).fetchone() == before
 
@@ -295,41 +285,41 @@ def test_supporting_types(db):
     assert check_export(exchange.export_database(db, "x", "1")) == []
 
 
-OBJECT = "INSERT INTO plm.object (id, type, core_type, type_version, created_by) VALUES ('{0}', '{1}', '{1}', '0.1.0', '1');"
+OBJECT = "INSERT INTO object (id, type, core_type, type_version, created_by) VALUES ('{0}', '{1}', '{1}', '0.1.0', '1');"
 
 
 @pytest.mark.parametrize("statement, message", [
-    ("UPDATE plm.item SET name = 'Pin' WHERE number = '100102'", "are fixed"),
-    ("UPDATE plm.item_revision SET revision_label = 'C' WHERE id = '1091'", "Only the lifecycle state"),
-    ("UPDATE plm.item_revision SET lifecycle_state_id = '1009' WHERE id = '1091'", "cannot return"),
-    ("UPDATE plm.versioned_object SET checked_out_by = '1', checked_out_at = now() WHERE id = '1092'", "is locked"),
+    ("UPDATE item SET name = 'Pin' WHERE number = '100102'", "are fixed"),
+    ("UPDATE item_revision SET revision_label = 'C' WHERE id = '1091'", "Only the lifecycle state"),
+    ("UPDATE item_revision SET lifecycle_state_id = '1009' WHERE id = '1091'", "cannot return"),
+    ("UPDATE versioned_object SET checked_out_by = '1', checked_out_at = '2026-11-05T07:00:00Z' WHERE id = '1092'", "is locked"),
     (OBJECT.format("X", "MetadataSetVersion")
-     + "INSERT INTO plm.version (id, versioned_object_id, version_number) VALUES ('X', '1092', 3)", "no new or removed"),
-    (OBJECT.format("X", "HasDataset") + "INSERT INTO plm.relationship (id, source_id, target_id) "
+     + "INSERT INTO version (id, versioned_object_id, version_number) VALUES ('X', '1092', 3)", "no new or removed"),
+    (OBJECT.format("X", "HasDataset") + "INSERT INTO relationship (id, source_id, target_id) "
                                         "VALUES ('X', '1091', '1029')", "is locked"),
-    ("DELETE FROM plm.relationship WHERE id = '1026'", "is locked"),
-    ("UPDATE plm.metadata_set_version SET values = '{}' WHERE id = '1107'", "cannot be changed"),
-    ("DELETE FROM plm.audit_event WHERE id = '1078'", "cannot be changed"),
-    ("DELETE FROM plm.baseline_entry", "cannot be changed"),
-    ("UPDATE plm.object SET type = 'Part' WHERE id = '1023'", "cannot be changed"),
+    ("DELETE FROM relationship WHERE id = '1026'", "is locked"),
+    ("UPDATE metadata_set_version SET attribute_values = '{}' WHERE id = '1107'", "cannot be changed"),
+    ("DELETE FROM audit_event WHERE id = '1078'", "cannot be changed"),
+    ("DELETE FROM baseline_entry", "cannot be changed"),
+    ("UPDATE object SET type = 'Part' WHERE id = '1023'", "cannot be changed"),
 ])
 def test_database_protects_released_data(loaded, statement, message):
-    with pytest.raises(psycopg.errors.RaiseException, match=message):
-        loaded.execute(statement)
+    with pytest.raises(sqlite3.IntegrityError, match=message):
+        database.run_script(loaded, "BEGIN;" + statement + ";COMMIT;")
 
 
 def test_database_rejects_a_part_inside_itself(loaded):
     """Start revision B of the leaf and put the assembly, which contains the leaf, on its BOM."""
-    with pytest.raises(psycopg.errors.RaiseException, match="contain itself"):
-        loaded.execute(
-            OBJECT.format("R", "PartRevision") + "INSERT INTO plm.item_revision (id, item_id, revision_label, "
+    with pytest.raises(sqlite3.IntegrityError, match="contain itself"):
+        database.run_script(loaded, "BEGIN;" +
+            OBJECT.format("R", "PartRevision") + "INSERT INTO item_revision (id, item_id, revision_label, "
             "revision_sequence, lifecycle_state_id) VALUES ('R', '1023', 'B', 2, '1009');"
-            + OBJECT.format("B", "BOM") + "INSERT INTO plm.versioned_object (id) VALUES ('B');"
-            + OBJECT.format("H", "HasBOM") + "INSERT INTO plm.relationship (id, source_id, target_id) VALUES ('H', 'R', 'B');"
-            + OBJECT.format("V", "BOMVersion") + "INSERT INTO plm.version (id, versioned_object_id, version_number) "
-            "VALUES ('V', 'B', 1); INSERT INTO plm.bom_version VALUES ('V');"
-            + OBJECT.format("L", "BOMLine") + "INSERT INTO plm.relationship (id, source_id, target_id) VALUES ('L', 'V', '1057');"
-            "INSERT INTO plm.bom_line VALUES ('L', 'V', '1057', 'L1', '10', 1, 'each')")
+            + OBJECT.format("B", "BOM") + "INSERT INTO versioned_object (id) VALUES ('B');"
+            + OBJECT.format("H", "HasBOM") + "INSERT INTO relationship (id, source_id, target_id) VALUES ('H', 'R', 'B');"
+            + OBJECT.format("V", "BOMVersion") + "INSERT INTO version (id, versioned_object_id, version_number) "
+            "VALUES ('V', 'B', 1); INSERT INTO bom_version VALUES ('V');"
+            + OBJECT.format("L", "BOMLine") + "INSERT INTO relationship (id, source_id, target_id) VALUES ('L', 'V', '1057');"
+            "INSERT INTO bom_line VALUES ('L', 'V', '1057', 'L1', '10', 1, 'each'); COMMIT;")
 
 
 def test_set_up_refuses_a_database_that_is_in_use(db):
@@ -338,10 +328,10 @@ def test_set_up_refuses_a_database_that_is_in_use(db):
 
 
 def test_command_line(db, tmp_path, capsys):
-    run = lambda *a: main(["--database", db.url, *map(str, a)])
+    run = lambda *a: main(["--database", file_of(db), *map(str, a)])
     example, out = SQL.parent / "examples" / "fastener.json", tmp_path / "out.json"
     run("create", "item-type", example, "--user", "hutch", "--sql")
-    assert "INSERT INTO plm.item_family" in capsys.readouterr().out
+    assert "INSERT INTO item_family" in capsys.readouterr().out
     assert "ex:Fastener" not in database.load_catalog(db).types
     run("create", "item-type", example, "--user", "hutch")
     run("import", STANDARD / "sample-export.json", "--user", "hutch")
@@ -356,7 +346,7 @@ def test_command_line(db, tmp_path, capsys):
 
 def test_web_pages_open(loaded, monkeypatch):
     testing = pytest.importorskip("streamlit.testing.v1")
-    monkeypatch.setenv(database.URL_VARIABLE, loaded.url)
+    monkeypatch.setenv(database.FILE_VARIABLE, file_of(loaded))
     app = testing.AppTest.from_file(str(SQL.parent / "plmods_tools" / "web.py"), default_timeout=30).run()
     assert not app.exception and not app.error
     app.selectbox(key="actor").set_value("1").run()
@@ -366,3 +356,34 @@ def test_web_pages_open(loaded, monkeypatch):
     app.button(key="create_type").click().run()
     assert not app.exception and "ex:MachineScrewMetadataSet" in app.success[0].value
     assert "ex:MachineScrew" in database.load_catalog(loaded).families
+
+
+def test_files_that_cannot_be_opened(tmp_path):
+    with pytest.raises(database.ToolError, match="There is no file"):
+        database.connect(tmp_path / "missing.db")
+    (tmp_path / "text.db").write_text("This is not a database, only some text in a file." * 50)
+    with pytest.raises(database.ToolError, match="cannot be opened"):
+        database.connect(tmp_path / "text.db")
+
+
+def test_failed_plan_changes_nothing(db):
+    plan = extend.plan_item_type(database.load_catalog(db), FASTENER, "1")
+    plan.sql = plan.sql.replace("COMMIT;", "INSERT INTO no_such_table VALUES (1);\n\nCOMMIT;")
+    with pytest.raises(sqlite3.OperationalError):
+        extend.apply(db, plan)
+    assert "ex:Fastener" not in database.load_catalog(db).types
+
+
+def test_times_are_stored_in_utc(db):
+    e = copy.deepcopy(SAMPLE)
+    find(e, id="1091")["releasedAt"] = "2026-11-04T03:00:00-06:00"
+    exchange.import_export(db, e, "1")
+    assert queries.run(db, "revisions", number="100102")[0]["released_at"] == "2026-11-04T09:00:00Z"
+
+
+def test_demo_starts_from_nothing(tmp_path, monkeypatch):
+    monkeypatch.setattr("plmods_tools.__main__.DEMO_FILE", tmp_path / "demo.db")
+    make_demo()
+    make_demo()  # a second start keeps the data
+    with database.opened(tmp_path / "demo.db") as conn:
+        assert len(queries.run(conn, "find_items")) == 3

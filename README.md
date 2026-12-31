@@ -15,7 +15,7 @@ PLMODS is a specification, not a software product. The [tools](tools/README.md) 
 | Look up a type or attribute | [Data dictionary](standard/README.md#4-data-dictionary) |
 | Add your own types, or build a module | [Extension and module rules](standard/README.md#6-extension-and-module-rules) |
 | Build a compliant system | [Compliance requirements](standard/README.md#10-compliance-requirements) |
-| Try it in a PostgreSQL database, or create your own Item types | [Example SQL and Python tools](tools/README.md) |
+| Try it in a SQLite database, or create your own Item types | [Example SQL and Python tools](tools/README.md) |
 | Read everything | [The full standard](standard/README.md) |
 
 ## How it works

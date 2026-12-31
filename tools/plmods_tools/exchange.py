@@ -2,17 +2,13 @@
 
 import datetime as dt
 import json
-from decimal import Decimal
-
-import psycopg
-from psycopg import sql
-from psycopg.types.json import Jsonb
+import sqlite3
 
 from .catalog import Catalog, version_key
 from .checks import check_export, export_catalog
-from .database import ToolError, load_catalog
-from .extend import (_definition_version_sql, _object_and, family_sql, type_definition_sql, view_name)
-from .mapping import EXTRA_COLUMNS, JSON_ATTRIBUTES, LISTS, TABLES
+from .database import ToolError, load_catalog, transaction
+from .extend import definition_version_sql, family_sql, insert_object, literal, to_json, type_definition_sql, view_name
+from .mapping import BOOLEAN_ATTRIBUTES, EXTRA_COLUMNS, JSON_ATTRIBUTES, LISTS, TABLES
 
 
 class ImportProblem(ToolError):
@@ -34,18 +30,15 @@ def import_export(conn, export, actor_id):
     if problems:
         raise ImportProblem(problems)
     try:
-        with conn.transaction():
+        with transaction(conn):
             return _import(conn, export, actor_id)
-    except psycopg.errors.UniqueViolation as e:
-        raise ImportProblem([f"The import clashes with data that is already here. {e.diag.message_detail}"]) from e
-    except psycopg.errors.RaiseException as e:
-        raise ImportProblem([e.diag.message_primary]) from e
+    except sqlite3.IntegrityError as e:
+        raise ImportProblem([f"The import clashes with data that is already here: {e}."]) from e
 
 
 def _import(conn, export, actor_id):
-    conn.execute("SET CONSTRAINTS ALL DEFERRED")
-    conn.execute("SET LOCAL plm.importing = 'on'")
-    conn.execute("LOCK TABLE plm.object, plm.type_definition IN SHARE ROW EXCLUSIVE MODE")
+    conn.execute("PRAGMA defer_foreign_keys = ON")
+    conn.execute("UPDATE tool_state SET importing = 1")
     cat, incoming = load_catalog(conn), export_catalog(export)
     objects = export["objects"]
 
@@ -54,13 +47,14 @@ def _import(conn, export, actor_id):
         raise ImportProblem(problems)
     # Move the ID counter past every incoming number, then find new IDs for the clashes.
     numbers = [int(o["id"]) for o in objects if o["id"].isascii() and o["id"].isdigit() and len(o["id"]) < 16]
-    conn.execute("SELECT setval('plm.object_id_seq', greatest(nextval('plm.object_id_seq'), %s))",
-                 [max(numbers, default=1)])
-    taken = {r["id"] for r in conn.execute("SELECT id FROM plm.object WHERE id = ANY(%s)", [[o["id"] for o in objects]])}
+    conn.execute("UPDATE tool_state SET last_id = max(last_id, ?)", [max(numbers, default=0)])
+    taken = {r["id"] for r in conn.execute("SELECT id FROM object WHERE id IN (SELECT value FROM json_each(?))",
+                                           [json.dumps([o["id"] for o in objects])])}
     ids, renumbered = dict(existing), 0
     for o in objects:
         if o["id"] in taken and o["id"] not in existing:
-            ids[o["id"]] = conn.execute("SELECT nextval('plm.object_id_seq')::text AS id").fetchone()["id"]
+            conn.execute("UPDATE tool_state SET last_id = last_id + 1")
+            ids[o["id"]] = str(conn.execute("SELECT last_id FROM tool_state").fetchone()["last_id"])
             renumbered += 1
 
     new_types, warnings = _import_types(conn, cat, incoming, export["typeDefinitions"], actor_id)
@@ -73,18 +67,17 @@ def _import(conn, export, actor_id):
     for table in order:
         if rows.get(table):
             columns = list(rows[table][0])
-            statement = sql.SQL("INSERT INTO plm.{} ({}) VALUES ({})").format(
-                sql.Identifier(table), sql.SQL(", ").join(map(sql.Identifier, columns)),
-                sql.SQL(", ").join([sql.Placeholder()] * len(columns)))
-            with conn.cursor() as cur:
-                cur.executemany(statement, [list(r.values()) for r in rows[table]])
+            conn.executemany(f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({', '.join('?' * len(columns))})",
+                             [list(r.values()) for r in rows[table]])
     if added or new_types:
-        subject = ids.get(added[0]["id"], added[0]["id"]) if added else conn.execute(
-            "SELECT id FROM plm.type_definition WHERE name = %s", [new_types[0]]).fetchone()["id"]
-        conn.execute(_object_and("audit_event", ["action", "subject", "details"], [
-            "create", subject, f"Imported {len(added)} objects and {len(new_types)} type definitions from "
-                               f"{export['organization']}."],
-            "AuditEvent", cat.types["Object"]["definitionVersion"], actor_id))
+        subject = literal(ids.get(added[0]["id"], added[0]["id"])) if added else (
+            f"(SELECT id FROM type_definition WHERE name = {literal(new_types[0])})")
+        for statement in insert_object(
+                "audit_event", "AuditEvent", cat.types["Object"]["definitionVersion"], actor_id, subject=subject,
+                action="create", details=f"Imported {len(added)} objects and {len(new_types)} type definitions "
+                                         f"from {export['organization']}."):
+            conn.execute(statement)
+    conn.execute("UPDATE tool_state SET importing = 0")
     return {"objects": len(added), "matched": len(existing), "renumbered": renumbered,
             "types": new_types, "warnings": warnings}
 
@@ -92,15 +85,14 @@ def _import(conn, export, actor_id):
 def _match_existing(conn, objects):
     """Incoming users, Dataset types, and lifecycle states that this database already has."""
     matched, problems = {}, []
-    logins = {r["login_name"]: r["id"] for r in conn.execute("SELECT id, login_name FROM plm.app_user")}
+    logins = {r["login_name"]: r["id"] for r in conn.execute("SELECT id, login_name FROM app_user")}
     for o in objects:
         if o["coreType"] == "User" and o["loginName"] in logins:
             matched[o["id"]] = logins[o["loginName"]]
         elif o["coreType"] in ("DatasetType", "LifecycleState"):
             table, columns = TABLES[o["coreType"]]
-            row = conn.execute(sql.SQL("SELECT * FROM plm.{} WHERE name = %s").format(sql.Identifier(table)),
-                               [o["name"]]).fetchone()
-            if row and all(row[c] == o[a] for a, c in columns.items()):
+            row = conn.execute(f"SELECT * FROM {table} WHERE name = ?", [o["name"]]).fetchone()
+            if row and all(_read(a, row[c]) == o[a] for a, c in columns.items()):
                 matched[o["id"]] = row["id"]
             elif row:
                 problems.append(f"{o['name']} is already defined here in a different way.")
@@ -126,7 +118,7 @@ def _import_types(conn, cat, incoming, definitions, actor_id):
             conn.execute(statement)
     for d in old_versions:
         if d["name"] in names:
-            conn.execute(_definition_version_sql(d))
+            conn.execute(definition_version_sql(d))
     merged = Catalog({**cat.types, **{d["name"]: d for d in new}}, cat.dataset_types, cat.families, cat.views)
     warnings = []
     for name in sorted((n for n in names if merged.is_a(n, "Item")), key=lambda n: len(merged.chain(n))):
@@ -135,7 +127,7 @@ def _import_types(conn, cat, incoming, definitions, actor_id):
             warnings.append(f"No view was made for {name}, because {pair[0]} and {pair[1]} are not both defined. "
                             "The tools find the matching types by those names.")
         elif view_name(name) in merged.views:
-            warnings.append(f"No view was made for {name}, because plm_types.{view_name(name)} already exists.")
+            warnings.append(f"No view was made for {name}, because {view_name(name)} already exists.")
         else:
             merged.families[name] = pair
             merged.views.add(view_name(name))
@@ -174,7 +166,7 @@ def _collect(rows, o, cat):
             row = {} if t == "Object" else {"id": o["id"]}
             for attribute, column in columns.items():
                 value = o.get(attribute)
-                row[column] = Jsonb(value) if attribute in JSON_ATTRIBUTES and value is not None else value
+                row[column] = _store(attribute, value)
             if t == "Object":
                 row["core_type"] = o["coreType"]
             for column, attribute in EXTRA_COLUMNS.get(t, {}).items():
@@ -186,46 +178,62 @@ def _collect(rows, o, cat):
                     {owner: o["id"], member: v, "position": i} for i, v in enumerate(o.get(attribute, []), 1))
 
 
-# --------------------------------------------------------------------- export
-
-def _plain(value):
-    if isinstance(value, dt.datetime):
-        return value.astimezone(dt.timezone.utc).isoformat().replace("+00:00", "Z")
-    if isinstance(value, Decimal):
-        return int(value) if value == value.to_integral_value() else float(value)
+def _store(attribute, value):
+    """A value of the export format, as the database keeps it."""
+    if value is None:
+        return None
+    if attribute in JSON_ATTRIBUTES:
+        return to_json(value)
+    if attribute.endswith("At"):  # times are kept in UTC, so that they sort correctly
+        when = dt.datetime.fromisoformat(value)
+        return value if value.endswith("Z") else when.astimezone(dt.timezone.utc).isoformat().replace("+00:00", "Z")
     return value
 
+
+def _read(attribute, value):
+    """A value from the database, as the export format has it."""
+    if attribute in JSON_ATTRIBUTES:
+        return json.loads(value)
+    if attribute in BOOLEAN_ATTRIBUTES:
+        return bool(value)
+    return plain_number(value)
+
+
+def plain_number(value):
+    """2.0 becomes 2. Other values stay as they are."""
+    return int(value) if isinstance(value, float) and value.is_integer() else value
+
+
+# --------------------------------------------------------------------- export
 
 def export_database(conn, organization, actor_id):
     """Everything in the database as one export. Raises ImportProblem if the result is not valid."""
     if not (organization or "").strip():
         raise ToolError("Enter the name of the organization that owns the data.")
-    with conn.transaction():
-        conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+    with transaction(conn, "DEFERRED"):  # one consistent view of the data, without blocking others
         cat = load_catalog(conn)
         objects = {}
-        for r in conn.execute("SELECT * FROM plm.object WHERE core_type <> 'TypeDefinition' "
+        for r in conn.execute("SELECT * FROM object WHERE core_type <> 'TypeDefinition' "
                               "ORDER BY created_at, length(id), id"):
             objects[r["id"]] = {"id": r["id"], "type": r["type"], "coreType": r["core_type"],
                                 "typeVersion": r["type_version"], "createdBy": r["created_by"],
-                                "createdAt": _plain(r["created_at"])}
+                                "createdAt": r["created_at"]}
         for table, columns in TABLES.values():
-            if table == "object":
-                continue
-            for r in conn.execute(sql.SQL("SELECT * FROM plm.{}").format(sql.Identifier(table))):
-                objects[r["id"]].update({a: _plain(r[c]) for a, c in columns.items() if r[c] is not None})
+            if table != "object":
+                for r in conn.execute(f"SELECT * FROM {table}"):
+                    objects[r["id"]].update({a: _read(a, r[c]) for a, c in columns.items() if r[c] is not None})
         for (_, attribute), (table, owner, member) in LISTS.items():
-            for r in conn.execute(sql.SQL("SELECT {o} AS o, {m} AS m FROM plm.{t} ORDER BY {o}, position").format(
-                    o=sql.Identifier(owner), m=sql.Identifier(member), t=sql.Identifier(table))):
+            for r in conn.execute(f"SELECT {owner} AS o, {member} AS m FROM {table} ORDER BY {owner}, position"):
                 objects[r["o"]].setdefault(attribute, []).append(r["m"])
         # Every version of each derived type, because saved values follow the version they name.
-        definitions = [r["definition"] for r in conn.execute(
-            "SELECT definition FROM plm.type_definition_version WHERE type_name LIKE '%:%'")]
+        definitions = [json.loads(r["definition"]) for r in conn.execute(
+            "SELECT definition FROM type_definition_version WHERE type_name LIKE '%:%'")]
         order = {n: i for i, n in enumerate(cat.types)}
         definitions.sort(key=lambda d: (order[d["name"]], version_key(d["definitionVersion"])))
     export = {
         "format": "plm-ods-export", "formatVersion": cat.types["Object"]["definitionVersion"],
-        "organization": organization.strip(), "exportedAt": _plain(dt.datetime.now(dt.timezone.utc).replace(microsecond=0)),
+        "organization": organization.strip(),
+        "exportedAt": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "exportedBy": actor_id, "scope": "Everything in the database.",
         "typeDefinitions": definitions, "objects": list(objects.values())}
     problems = check_export(export)
