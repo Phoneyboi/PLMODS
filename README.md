@@ -2,7 +2,7 @@
 
 PLMODS is an open, vendor-neutral data model for managing and revision-controlling engineering data. It defines what a product record contains and the rules that keep that record trustworthy. PLM practitioners and software developers can build their own applications on it.
 
-PLMODS is a specification, not a software product.
+PLMODS is a specification, not a software product. The [tools](tools/README.md) in this repository are one example of how to use it.
 
 **Current version:** [0.1.0](https://github.com/Phoneyboi/PLMODS/releases/tag/v0.1.0), approved December 28, 2026 and published as a pre-release. Section 12 of the standard lists its [open issues](standard/README.md#12-open-issues).
 
@@ -15,6 +15,7 @@ PLMODS is a specification, not a software product.
 | Look up a type or attribute | [Data dictionary](standard/README.md#4-data-dictionary) |
 | Add your own types, or build a module | [Extension and module rules](standard/README.md#6-extension-and-module-rules) |
 | Build a compliant system | [Compliance requirements](standard/README.md#10-compliance-requirements) |
+| Try it in a PostgreSQL database, or create your own Item types | [Example SQL and Python tools](tools/README.md) |
 | Read everything | [The full standard](standard/README.md) |
 
 ## How it works

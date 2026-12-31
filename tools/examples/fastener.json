@@ -1,0 +1,29 @@
+{
+  "name": "ex:Fastener",
+  "label": "Fastener",
+  "description": "A standard hardware item that joins parts, such as a screw, bolt, or nut.",
+  "parent": "Part",
+  "attributes": [
+    {
+      "name": "threadSize",
+      "dataType": "string",
+      "required": true,
+      "description": "The thread designation, including pitch.",
+      "example": "M6x1.0"
+    },
+    {
+      "name": "length",
+      "dataType": "decimal",
+      "unit": "mm",
+      "description": "Length from under the head to the tip. Leave it empty for a nut.",
+      "example": 20
+    },
+    {
+      "name": "driveType",
+      "dataType": "string",
+      "allowedValues": ["hex", "socket", "torx", "phillips"],
+      "description": "The shape of the tool that turns the fastener."
+    }
+  ],
+  "allowedDatasets": []
+}
