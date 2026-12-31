@@ -2,6 +2,8 @@
 
 **Status:** Approved, December 28, 2026.
 
+**License:** [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)
+
 The PLM Open Data Standard is an open, vendor-neutral data model for managing and revision-controlling engineering data within an organization. PLM practitioners and software developers can build their own applications on it.
 
 The document has 12 sections and an appendix.
@@ -1795,7 +1797,6 @@ Two related functions are outside the base data model.
 | Making a whole part obsolete | State applies to each revision, not to the Item | Consider a rule that covers all of an Item's revisions |
 | Partial exports | A small export must still include everything its references point to | Define a way to mark objects as left out |
 | Large structures | One JSON file can become very large | Consider splitting the object list into several files |
-| License | "Permissive" is not yet a specific license, and standards also raise patent questions | Choose separate licenses for the text and the schemas, with legal advice |
 | Name and web address | The schema's address points to its GitHub repository, so it stops matching if the repository is renamed or moved | Change the address if the standard gets its own domain |
 | Ownership of the standard | Someone must decide on changes and version numbers | Name an editor and a simple change process |
 | Selection rules from modules | Version 0.1.0 allows only two selection rules, so an effectivity module could not add its own | Let modules add rules, with their own prefix |
