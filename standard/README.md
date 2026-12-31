@@ -4,7 +4,7 @@
 
 The PLM Open Data Standard is an open, vendor-neutral data model for managing and revision-controlling engineering data within an organization. PLM practitioners and software developers can build their own applications on it.
 
-The document has 12 sections and an appendix, spread across eight tabs. Each tab’s name gives the sections it contains.
+The document has 12 sections and an appendix.
 
 # 1. Purpose, scope, principles, and glossary
 
@@ -30,7 +30,7 @@ The standard covers the base functions of product data management (PDM).
 | Lifecycle states, check-out, and check-in | Branching and merging |
 | Users, groups, and audit history | Database tables and other storage design |
 
-Future modules can add the functions that are out of scope. Section 6 defines how they attach. It is in the “Sections 5–6: Rules and extensions” tab.
+Future modules can add the functions that are out of scope. Section 6 defines how they attach.
 
 ## 1.3 Design principles
 
