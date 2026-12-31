@@ -1,0 +1,2557 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/plm-ods/0.1/export.schema.json",
+  "title": "PLM Open Data Standard export, version 0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "formatVersion",
+    "organization",
+    "exportedAt",
+    "exportedBy",
+    "scope",
+    "typeDefinitions",
+    "objects"
+  ],
+  "properties": {
+    "format": {
+      "const": "plm-ods-export"
+    },
+    "formatVersion": {
+      "const": "0.1"
+    },
+    "organization": {
+      "type": "string",
+      "minLength": 1
+    },
+    "exportedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "exportedBy": {
+      "$ref": "#/$defs/id"
+    },
+    "scope": {
+      "type": "string",
+      "minLength": 1
+    },
+    "typeDefinitions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/typeDefinition"
+      }
+    },
+    "objects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "coreType"
+        ],
+        "properties": {
+          "coreType": {
+            "enum": [
+              "Object",
+              "Part",
+              "Document",
+              "PartRevision",
+              "DocumentRevision",
+              "VersionedObject",
+              "MetadataSet",
+              "PartMetadataSet",
+              "DocumentMetadataSet",
+              "Dataset",
+              "BOM",
+              "Version",
+              "MetadataSetVersion",
+              "DatasetVersion",
+              "BOMVersion",
+              "File",
+              "Relationship",
+              "HasMetadataSet",
+              "HasDataset",
+              "HasBOM",
+              "BOMLine",
+              "Describes",
+              "DatasetReference",
+              "ReleaseRecord",
+              "Baseline",
+              "BaselineEntry",
+              "User",
+              "AIAgent",
+              "Group",
+              "AuditEvent",
+              "DatasetType",
+              "LifecycleState"
+            ]
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "coreType": {
+                  "const": "Object"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/$defs/Object"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "coreType": {
+                  "const": "Part"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/$defs/Part"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "coreType": {
+                  "const": "Document"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/$defs/Document"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "coreType": {
+                  "const": "PartRevision"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/$defs/PartRevision"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "coreType": {
+                  "const": "DocumentRevision"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/$defs/DocumentRevision"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "coreType": {
+                  "const": "VersionedObject"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/$defs/VersionedObject"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "coreType": {
+                  "const": "MetadataSet"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/$defs/MetadataSet"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "coreType": {
+                  "const": "PartMetadataSet"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/$defs/PartMetadataSet"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "coreType": {
+                  "const": "DocumentMetadataSet"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/$defs/DocumentMetadataSet"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "coreType": {
+                  "const": "Dataset"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/$defs/Dataset"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "coreType": {
+                  "const": "BOM"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/$defs/BOM"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "coreType": {
+                  "const": "Version"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/$defs/Version"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "coreType": {
+                  "const": "MetadataSetVersion"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/$defs/MetadataSetVersion"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "coreType": {
+                  "const": "DatasetVersion"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/$defs/DatasetVersion"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "coreType": {
+                  "const": "BOMVersion"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/$defs/BOMVersion"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "coreType": {
+                  "const": "File"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/$defs/File"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "coreType": {
+                  "const": "Relationship"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/$defs/Relationship"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "coreType": {
+                  "const": "HasMetadataSet"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/$defs/HasMetadataSet"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "coreType": {
+                  "const": "HasDataset"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/$defs/HasDataset"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "coreType": {
+                  "const": "HasBOM"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/$defs/HasBOM"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "coreType": {
+                  "const": "BOMLine"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/$defs/BOMLine"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "coreType": {
+                  "const": "Describes"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/$defs/Describes"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "coreType": {
+                  "const": "DatasetReference"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/$defs/DatasetReference"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "coreType": {
+                  "const": "ReleaseRecord"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/$defs/ReleaseRecord"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "coreType": {
+                  "const": "Baseline"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/$defs/Baseline"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "coreType": {
+                  "const": "BaselineEntry"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/$defs/BaselineEntry"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "coreType": {
+                  "const": "User"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/$defs/User"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "coreType": {
+                  "const": "AIAgent"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/$defs/AIAgent"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "coreType": {
+                  "const": "Group"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/$defs/Group"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "coreType": {
+                  "const": "AuditEvent"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/$defs/AuditEvent"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "coreType": {
+                  "const": "DatasetType"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/$defs/DatasetType"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "coreType": {
+                  "const": "LifecycleState"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/$defs/LifecycleState"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "count": {
+      "type": "string",
+      "pattern": "^\\d+(\\.\\.(\\d+|\\*))?$"
+    },
+    "attributeDefinition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "dataType",
+        "required",
+        "multiple",
+        "description"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Unique machine-readable name. Names from outside the standard start with a prefix."
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The name shown to people."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S",
+          "description": "Plain-language meaning. It cannot be empty."
+        },
+        "dataType": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The kind of value. Section 4.1 lists the choices.",
+          "pattern": "^(string|text|integer|decimal|boolean|date|dateTime|reference:.+)$"
+        },
+        "required": {
+          "type": "boolean",
+          "description": "Whether a value must be present."
+        },
+        "multiple": {
+          "type": "boolean",
+          "description": "Whether the attribute holds a list of values."
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Unit of a numeric value. Required when the number has a unit."
+        },
+        "allowedValues": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "The permitted values, when they are limited."
+        },
+        "example": {
+          "description": "A realistic sample value. Recommended."
+        }
+      }
+    },
+    "typeDefinition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "label",
+        "description",
+        "definitionVersion",
+        "abstract"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Unique machine-readable name. Names from outside the standard start with a prefix."
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The name shown to people."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S",
+          "description": "Plain-language meaning. It cannot be empty."
+        },
+        "definitionVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Version of this definition. It goes up with every change."
+        },
+        "inheritsFrom": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of the parent type. Empty only for Object."
+        },
+        "abstract": {
+          "type": "boolean",
+          "description": "Whether the type exists only for others to inherit from."
+        },
+        "attributes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/attributeDefinition"
+          },
+          "description": "The attributes this type adds to those it inherits."
+        },
+        "allowedDatasets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "datasetType",
+              "relationshipType",
+              "count"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "datasetType": {
+                "type": "string"
+              },
+              "relationshipType": {
+                "type": "string"
+              },
+              "count": {
+                "$ref": "#/$defs/count"
+              }
+            }
+          },
+          "description": "For a revision type: which Dataset types it accepts, through which relationship, and how many. Without it, any Dataset is accepted."
+        },
+        "sourceType": {
+          "type": "string",
+          "minLength": 1,
+          "description": "For a relationship type: the type it starts from."
+        },
+        "targetType": {
+          "type": "string",
+          "minLength": 1,
+          "description": "For a relationship type: the type it points to."
+        },
+        "targetsPerSource": {
+          "$ref": "#/$defs/count",
+          "description": "For a relationship type: how many targets one source can have."
+        },
+        "sourcesPerTarget": {
+          "$ref": "#/$defs/count",
+          "description": "For a relationship type: how many sources one target can have."
+        }
+      }
+    },
+    "Object": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "typeVersion",
+        "createdBy",
+        "createdAt",
+        "coreType"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id",
+          "description": "Permanent identifier, assigned by the system. It carries no meaning."
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of the object's type. It never changes after creation."
+        },
+        "typeVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Version of the type definition that applied when the object was created."
+        },
+        "createdBy": {
+          "$ref": "#/$defs/id",
+          "description": "The user or AI agent that created the object."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the object was created, in RFC 3339 form with a time zone."
+        },
+        "coreType": true,
+        "values": {
+          "type": "object"
+        }
+      }
+    },
+    "Part": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "typeVersion",
+        "createdBy",
+        "createdAt",
+        "number",
+        "name",
+        "coreType"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id",
+          "description": "Permanent identifier, assigned by the system. It carries no meaning."
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of the object's type. It never changes after creation."
+        },
+        "typeVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Version of the type definition that applied when the object was created."
+        },
+        "createdBy": {
+          "$ref": "#/$defs/id",
+          "description": "The user or AI agent that created the object."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the object was created, in RFC 3339 form with a time zone."
+        },
+        "number": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The human-readable part or document number, unique across all Items in the organization."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Short name that people use to recognize the Item."
+        },
+        "coreType": true
+      }
+    },
+    "Document": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "typeVersion",
+        "createdBy",
+        "createdAt",
+        "number",
+        "name",
+        "coreType"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id",
+          "description": "Permanent identifier, assigned by the system. It carries no meaning."
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of the object's type. It never changes after creation."
+        },
+        "typeVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Version of the type definition that applied when the object was created."
+        },
+        "createdBy": {
+          "$ref": "#/$defs/id",
+          "description": "The user or AI agent that created the object."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the object was created, in RFC 3339 form with a time zone."
+        },
+        "number": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The human-readable part or document number, unique across all Items in the organization."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Short name that people use to recognize the Item."
+        },
+        "coreType": true
+      }
+    },
+    "PartRevision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "typeVersion",
+        "createdBy",
+        "createdAt",
+        "item",
+        "revisionLabel",
+        "revisionSequence",
+        "lifecycleState",
+        "coreType"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id",
+          "description": "Permanent identifier, assigned by the system. It carries no meaning."
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of the object's type. It never changes after creation."
+        },
+        "typeVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Version of the type definition that applied when the object was created."
+        },
+        "createdBy": {
+          "$ref": "#/$defs/id",
+          "description": "The user or AI agent that created the object."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the object was created, in RFC 3339 form with a time zone."
+        },
+        "item": {
+          "$ref": "#/$defs/id",
+          "description": "The Item this revision belongs to."
+        },
+        "revisionLabel": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The label people see. Each organization chooses its own scheme."
+        },
+        "revisionSequence": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Position in the revision order: 1, 2, 3. Rules use this number and never the label."
+        },
+        "lifecycleState": {
+          "$ref": "#/$defs/id",
+          "description": "The current state. It is the only attribute that can change after release."
+        },
+        "releasedBy": {
+          "$ref": "#/$defs/id",
+          "description": "Who released the revision. Required once it is released."
+        },
+        "releasedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the revision was released. Required once it is released."
+        },
+        "createdFrom": {
+          "$ref": "#/$defs/id",
+          "description": "The revision whose content was copied to start this one, by a new revision or a save-as. Empty for new work."
+        },
+        "coreType": true
+      }
+    },
+    "DocumentRevision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "typeVersion",
+        "createdBy",
+        "createdAt",
+        "item",
+        "revisionLabel",
+        "revisionSequence",
+        "lifecycleState",
+        "coreType"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id",
+          "description": "Permanent identifier, assigned by the system. It carries no meaning."
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of the object's type. It never changes after creation."
+        },
+        "typeVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Version of the type definition that applied when the object was created."
+        },
+        "createdBy": {
+          "$ref": "#/$defs/id",
+          "description": "The user or AI agent that created the object."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the object was created, in RFC 3339 form with a time zone."
+        },
+        "item": {
+          "$ref": "#/$defs/id",
+          "description": "The Item this revision belongs to."
+        },
+        "revisionLabel": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The label people see. Each organization chooses its own scheme."
+        },
+        "revisionSequence": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Position in the revision order: 1, 2, 3. Rules use this number and never the label."
+        },
+        "lifecycleState": {
+          "$ref": "#/$defs/id",
+          "description": "The current state. It is the only attribute that can change after release."
+        },
+        "releasedBy": {
+          "$ref": "#/$defs/id",
+          "description": "Who released the revision. Required once it is released."
+        },
+        "releasedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the revision was released. Required once it is released."
+        },
+        "createdFrom": {
+          "$ref": "#/$defs/id",
+          "description": "The revision whose content was copied to start this one, by a new revision or a save-as. Empty for new work."
+        },
+        "coreType": true
+      }
+    },
+    "VersionedObject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "typeVersion",
+        "createdBy",
+        "createdAt",
+        "coreType"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id",
+          "description": "Permanent identifier, assigned by the system. It carries no meaning."
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of the object's type. It never changes after creation."
+        },
+        "typeVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Version of the type definition that applied when the object was created."
+        },
+        "createdBy": {
+          "$ref": "#/$defs/id",
+          "description": "The user or AI agent that created the object."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the object was created, in RFC 3339 form with a time zone."
+        },
+        "checkedOutBy": {
+          "$ref": "#/$defs/id",
+          "description": "Who has reserved the object for editing. Empty when it is checked in."
+        },
+        "checkedOutAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When it was checked out. Empty when it is checked in."
+        },
+        "copiedFromVersion": {
+          "$ref": "#/$defs/id",
+          "description": "The exact version this object was copied from, when a new revision or a save-as created it."
+        },
+        "coreType": true,
+        "values": {
+          "type": "object"
+        }
+      }
+    },
+    "MetadataSet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "typeVersion",
+        "createdBy",
+        "createdAt",
+        "coreType"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id",
+          "description": "Permanent identifier, assigned by the system. It carries no meaning."
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of the object's type. It never changes after creation."
+        },
+        "typeVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Version of the type definition that applied when the object was created."
+        },
+        "createdBy": {
+          "$ref": "#/$defs/id",
+          "description": "The user or AI agent that created the object."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the object was created, in RFC 3339 form with a time zone."
+        },
+        "checkedOutBy": {
+          "$ref": "#/$defs/id",
+          "description": "Who has reserved the object for editing. Empty when it is checked in."
+        },
+        "checkedOutAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When it was checked out. Empty when it is checked in."
+        },
+        "copiedFromVersion": {
+          "$ref": "#/$defs/id",
+          "description": "The exact version this object was copied from, when a new revision or a save-as created it."
+        },
+        "coreType": true,
+        "values": {
+          "type": "object"
+        }
+      }
+    },
+    "PartMetadataSet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "typeVersion",
+        "createdBy",
+        "createdAt",
+        "coreType"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id",
+          "description": "Permanent identifier, assigned by the system. It carries no meaning."
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of the object's type. It never changes after creation."
+        },
+        "typeVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Version of the type definition that applied when the object was created."
+        },
+        "createdBy": {
+          "$ref": "#/$defs/id",
+          "description": "The user or AI agent that created the object."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the object was created, in RFC 3339 form with a time zone."
+        },
+        "checkedOutBy": {
+          "$ref": "#/$defs/id",
+          "description": "Who has reserved the object for editing. Empty when it is checked in."
+        },
+        "checkedOutAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When it was checked out. Empty when it is checked in."
+        },
+        "copiedFromVersion": {
+          "$ref": "#/$defs/id",
+          "description": "The exact version this object was copied from, when a new revision or a save-as created it."
+        },
+        "coreType": true
+      }
+    },
+    "DocumentMetadataSet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "typeVersion",
+        "createdBy",
+        "createdAt",
+        "coreType"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id",
+          "description": "Permanent identifier, assigned by the system. It carries no meaning."
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of the object's type. It never changes after creation."
+        },
+        "typeVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Version of the type definition that applied when the object was created."
+        },
+        "createdBy": {
+          "$ref": "#/$defs/id",
+          "description": "The user or AI agent that created the object."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the object was created, in RFC 3339 form with a time zone."
+        },
+        "checkedOutBy": {
+          "$ref": "#/$defs/id",
+          "description": "Who has reserved the object for editing. Empty when it is checked in."
+        },
+        "checkedOutAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When it was checked out. Empty when it is checked in."
+        },
+        "copiedFromVersion": {
+          "$ref": "#/$defs/id",
+          "description": "The exact version this object was copied from, when a new revision or a save-as created it."
+        },
+        "coreType": true
+      }
+    },
+    "Dataset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "typeVersion",
+        "createdBy",
+        "createdAt",
+        "name",
+        "datasetType",
+        "role",
+        "coreType"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id",
+          "description": "Permanent identifier, assigned by the system. It carries no meaning."
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of the object's type. It never changes after creation."
+        },
+        "typeVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Version of the type definition that applied when the object was created."
+        },
+        "createdBy": {
+          "$ref": "#/$defs/id",
+          "description": "The user or AI agent that created the object."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the object was created, in RFC 3339 form with a time zone."
+        },
+        "checkedOutBy": {
+          "$ref": "#/$defs/id",
+          "description": "Who has reserved the object for editing. Empty when it is checked in."
+        },
+        "checkedOutAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When it was checked out. Empty when it is checked in."
+        },
+        "copiedFromVersion": {
+          "$ref": "#/$defs/id",
+          "description": "The exact version this object was copied from, when a new revision or a save-as created it."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Short name that says what the files are."
+        },
+        "datasetType": {
+          "$ref": "#/$defs/id",
+          "description": "The kind of file, which also identifies the application that opens it."
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "enum": [
+            "source",
+            "derived"
+          ],
+          "description": "Source files are edited directly. Derived files are generated from a source, such as a PDF made from a drawing."
+        },
+        "coreType": true
+      }
+    },
+    "BOM": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "typeVersion",
+        "createdBy",
+        "createdAt",
+        "coreType"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id",
+          "description": "Permanent identifier, assigned by the system. It carries no meaning."
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of the object's type. It never changes after creation."
+        },
+        "typeVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Version of the type definition that applied when the object was created."
+        },
+        "createdBy": {
+          "$ref": "#/$defs/id",
+          "description": "The user or AI agent that created the object."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the object was created, in RFC 3339 form with a time zone."
+        },
+        "checkedOutBy": {
+          "$ref": "#/$defs/id",
+          "description": "Who has reserved the object for editing. Empty when it is checked in."
+        },
+        "checkedOutAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When it was checked out. Empty when it is checked in."
+        },
+        "copiedFromVersion": {
+          "$ref": "#/$defs/id",
+          "description": "The exact version this object was copied from, when a new revision or a save-as created it."
+        },
+        "coreType": true
+      }
+    },
+    "Version": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "typeVersion",
+        "createdBy",
+        "createdAt",
+        "versionedObject",
+        "versionNumber",
+        "coreType"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id",
+          "description": "Permanent identifier, assigned by the system. It carries no meaning."
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of the object's type. It never changes after creation."
+        },
+        "typeVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Version of the type definition that applied when the object was created."
+        },
+        "createdBy": {
+          "$ref": "#/$defs/id",
+          "description": "The user or AI agent that created the object."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the object was created, in RFC 3339 form with a time zone."
+        },
+        "versionedObject": {
+          "$ref": "#/$defs/id",
+          "description": "The object this version belongs to."
+        },
+        "versionNumber": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "1 for the first save, then one higher for each later save."
+        },
+        "comment": {
+          "type": "string",
+          "description": "Why the change was made."
+        },
+        "coreType": true,
+        "values": {
+          "type": "object"
+        }
+      }
+    },
+    "MetadataSetVersion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "typeVersion",
+        "createdBy",
+        "createdAt",
+        "versionedObject",
+        "versionNumber",
+        "valuesTypeVersion",
+        "values",
+        "coreType"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id",
+          "description": "Permanent identifier, assigned by the system. It carries no meaning."
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of the object's type. It never changes after creation."
+        },
+        "typeVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Version of the type definition that applied when the object was created."
+        },
+        "createdBy": {
+          "$ref": "#/$defs/id",
+          "description": "The user or AI agent that created the object."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the object was created, in RFC 3339 form with a time zone."
+        },
+        "versionedObject": {
+          "$ref": "#/$defs/id",
+          "description": "The object this version belongs to."
+        },
+        "versionNumber": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "1 for the first save, then one higher for each later save."
+        },
+        "comment": {
+          "type": "string",
+          "description": "Why the change was made."
+        },
+        "valuesTypeVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Version of the Metadata Set's type definition that these values follow."
+        },
+        "values": {
+          "type": "object",
+          "description": "One value for each attribute that has one, using the attribute names from the Metadata Set type."
+        },
+        "coreType": true
+      }
+    },
+    "DatasetVersion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "typeVersion",
+        "createdBy",
+        "createdAt",
+        "versionedObject",
+        "versionNumber",
+        "files",
+        "coreType"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id",
+          "description": "Permanent identifier, assigned by the system. It carries no meaning."
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of the object's type. It never changes after creation."
+        },
+        "typeVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Version of the type definition that applied when the object was created."
+        },
+        "createdBy": {
+          "$ref": "#/$defs/id",
+          "description": "The user or AI agent that created the object."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the object was created, in RFC 3339 form with a time zone."
+        },
+        "versionedObject": {
+          "$ref": "#/$defs/id",
+          "description": "The object this version belongs to."
+        },
+        "versionNumber": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "1 for the first save, then one higher for each later save."
+        },
+        "comment": {
+          "type": "string",
+          "description": "Why the change was made."
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 1,
+          "description": "The files in this version. There is at least one."
+        },
+        "applicationVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The version of the application that saved the files. Recommended for CAD and code."
+        },
+        "coreType": true
+      }
+    },
+    "BOMVersion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "typeVersion",
+        "createdBy",
+        "createdAt",
+        "versionedObject",
+        "versionNumber",
+        "coreType"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id",
+          "description": "Permanent identifier, assigned by the system. It carries no meaning."
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of the object's type. It never changes after creation."
+        },
+        "typeVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Version of the type definition that applied when the object was created."
+        },
+        "createdBy": {
+          "$ref": "#/$defs/id",
+          "description": "The user or AI agent that created the object."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the object was created, in RFC 3339 form with a time zone."
+        },
+        "versionedObject": {
+          "$ref": "#/$defs/id",
+          "description": "The object this version belongs to."
+        },
+        "versionNumber": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "1 for the first save, then one higher for each later save."
+        },
+        "comment": {
+          "type": "string",
+          "description": "Why the change was made."
+        },
+        "coreType": true
+      }
+    },
+    "File": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "typeVersion",
+        "createdBy",
+        "createdAt",
+        "fileName",
+        "sizeBytes",
+        "checksum",
+        "coreType"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id",
+          "description": "Permanent identifier, assigned by the system. It carries no meaning."
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of the object's type. It never changes after creation."
+        },
+        "typeVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Version of the type definition that applied when the object was created."
+        },
+        "createdBy": {
+          "$ref": "#/$defs/id",
+          "description": "The user or AI agent that created the object."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the object was created, in RFC 3339 form with a time zone."
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The file name with its extension."
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Size of the file in bytes."
+        },
+        "checksum": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "SHA-256 fingerprint of the content, in lowercase hexadecimal. It shows whether a file has been altered."
+        },
+        "coreType": true
+      }
+    },
+    "Relationship": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "typeVersion",
+        "createdBy",
+        "createdAt",
+        "source",
+        "target",
+        "coreType"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id",
+          "description": "Permanent identifier, assigned by the system. It carries no meaning."
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of the object's type. It never changes after creation."
+        },
+        "typeVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Version of the type definition that applied when the object was created."
+        },
+        "createdBy": {
+          "$ref": "#/$defs/id",
+          "description": "The user or AI agent that created the object."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the object was created, in RFC 3339 form with a time zone."
+        },
+        "source": {
+          "$ref": "#/$defs/id",
+          "description": "The object the link starts from. The link belongs to this object."
+        },
+        "target": {
+          "$ref": "#/$defs/id",
+          "description": "The object the link points to."
+        },
+        "values": {
+          "type": "object"
+        },
+        "coreType": true
+      }
+    },
+    "HasMetadataSet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "typeVersion",
+        "createdBy",
+        "createdAt",
+        "source",
+        "target",
+        "coreType"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id",
+          "description": "Permanent identifier, assigned by the system. It carries no meaning."
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of the object's type. It never changes after creation."
+        },
+        "typeVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Version of the type definition that applied when the object was created."
+        },
+        "createdBy": {
+          "$ref": "#/$defs/id",
+          "description": "The user or AI agent that created the object."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the object was created, in RFC 3339 form with a time zone."
+        },
+        "source": {
+          "$ref": "#/$defs/id",
+          "description": "The object the link starts from. The link belongs to this object."
+        },
+        "target": {
+          "$ref": "#/$defs/id",
+          "description": "The object the link points to."
+        },
+        "values": {
+          "type": "object",
+          "description": "Values of any attributes that a derived relationship type adds."
+        },
+        "coreType": true
+      }
+    },
+    "HasDataset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "typeVersion",
+        "createdBy",
+        "createdAt",
+        "source",
+        "target",
+        "coreType"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id",
+          "description": "Permanent identifier, assigned by the system. It carries no meaning."
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of the object's type. It never changes after creation."
+        },
+        "typeVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Version of the type definition that applied when the object was created."
+        },
+        "createdBy": {
+          "$ref": "#/$defs/id",
+          "description": "The user or AI agent that created the object."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the object was created, in RFC 3339 form with a time zone."
+        },
+        "source": {
+          "$ref": "#/$defs/id",
+          "description": "The object the link starts from. The link belongs to this object."
+        },
+        "target": {
+          "$ref": "#/$defs/id",
+          "description": "The object the link points to."
+        },
+        "values": {
+          "type": "object",
+          "description": "Values of any attributes that a derived relationship type adds."
+        },
+        "coreType": true
+      }
+    },
+    "HasBOM": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "typeVersion",
+        "createdBy",
+        "createdAt",
+        "source",
+        "target",
+        "coreType"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id",
+          "description": "Permanent identifier, assigned by the system. It carries no meaning."
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of the object's type. It never changes after creation."
+        },
+        "typeVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Version of the type definition that applied when the object was created."
+        },
+        "createdBy": {
+          "$ref": "#/$defs/id",
+          "description": "The user or AI agent that created the object."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the object was created, in RFC 3339 form with a time zone."
+        },
+        "source": {
+          "$ref": "#/$defs/id",
+          "description": "The object the link starts from. The link belongs to this object."
+        },
+        "target": {
+          "$ref": "#/$defs/id",
+          "description": "The object the link points to."
+        },
+        "values": {
+          "type": "object",
+          "description": "Values of any attributes that a derived relationship type adds."
+        },
+        "coreType": true
+      }
+    },
+    "BOMLine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "typeVersion",
+        "createdBy",
+        "createdAt",
+        "source",
+        "target",
+        "lineKey",
+        "findNumber",
+        "quantity",
+        "unit",
+        "coreType"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id",
+          "description": "Permanent identifier, assigned by the system. It carries no meaning."
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of the object's type. It never changes after creation."
+        },
+        "typeVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Version of the type definition that applied when the object was created."
+        },
+        "createdBy": {
+          "$ref": "#/$defs/id",
+          "description": "The user or AI agent that created the object."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the object was created, in RFC 3339 form with a time zone."
+        },
+        "source": {
+          "$ref": "#/$defs/id",
+          "description": "The object the link starts from. The link belongs to this object."
+        },
+        "target": {
+          "$ref": "#/$defs/id",
+          "description": "The object the link points to."
+        },
+        "values": {
+          "type": "object",
+          "description": "Values of any attributes that a derived relationship type adds."
+        },
+        "lineKey": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Identifies the same line across BOM versions and revisions, so that two BOMs can be compared."
+        },
+        "findNumber": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The item number shown on the drawing and in the parts list."
+        },
+        "quantity": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "How many or how much of the child is used. Greater than zero."
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The unit of the quantity."
+        },
+        "coreType": true
+      }
+    },
+    "Describes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "typeVersion",
+        "createdBy",
+        "createdAt",
+        "source",
+        "target",
+        "coreType"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id",
+          "description": "Permanent identifier, assigned by the system. It carries no meaning."
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of the object's type. It never changes after creation."
+        },
+        "typeVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Version of the type definition that applied when the object was created."
+        },
+        "createdBy": {
+          "$ref": "#/$defs/id",
+          "description": "The user or AI agent that created the object."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the object was created, in RFC 3339 form with a time zone."
+        },
+        "source": {
+          "$ref": "#/$defs/id",
+          "description": "The object the link starts from. The link belongs to this object."
+        },
+        "target": {
+          "$ref": "#/$defs/id",
+          "description": "The object the link points to."
+        },
+        "values": {
+          "type": "object",
+          "description": "Values of any attributes that a derived relationship type adds."
+        },
+        "coreType": true
+      }
+    },
+    "DatasetReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "typeVersion",
+        "createdBy",
+        "createdAt",
+        "source",
+        "target",
+        "purpose",
+        "coreType"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id",
+          "description": "Permanent identifier, assigned by the system. It carries no meaning."
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of the object's type. It never changes after creation."
+        },
+        "typeVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Version of the type definition that applied when the object was created."
+        },
+        "createdBy": {
+          "$ref": "#/$defs/id",
+          "description": "The user or AI agent that created the object."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the object was created, in RFC 3339 form with a time zone."
+        },
+        "source": {
+          "$ref": "#/$defs/id",
+          "description": "The object the link starts from. The link belongs to this object."
+        },
+        "target": {
+          "$ref": "#/$defs/id",
+          "description": "The object the link points to."
+        },
+        "values": {
+          "type": "object",
+          "description": "Values of any attributes that a derived relationship type adds."
+        },
+        "purpose": {
+          "type": "string",
+          "minLength": 1,
+          "enum": [
+            "uses",
+            "documents",
+            "generatedFrom"
+          ],
+          "description": "Why the link exists. An assembly model uses a part model, a drawing documents a model, and a PDF is generated from a drawing."
+        },
+        "coreType": true
+      }
+    },
+    "ReleaseRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "typeVersion",
+        "createdBy",
+        "createdAt",
+        "itemRevision",
+        "metadataSetVersion",
+        "coreType"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id",
+          "description": "Permanent identifier, assigned by the system. It carries no meaning."
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of the object's type. It never changes after creation."
+        },
+        "typeVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Version of the type definition that applied when the object was created."
+        },
+        "createdBy": {
+          "$ref": "#/$defs/id",
+          "description": "The user or AI agent that created the object."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the object was created, in RFC 3339 form with a time zone."
+        },
+        "itemRevision": {
+          "$ref": "#/$defs/id",
+          "description": "The revision that was released."
+        },
+        "metadataSetVersion": {
+          "$ref": "#/$defs/id",
+          "description": "The released version of the Metadata Set."
+        },
+        "datasetVersions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "description": "The released version of each Dataset."
+        },
+        "bomVersion": {
+          "$ref": "#/$defs/id",
+          "description": "The released version of the BOM. Required when the revision has a BOM."
+        },
+        "coreType": true
+      }
+    },
+    "Baseline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "typeVersion",
+        "createdBy",
+        "createdAt",
+        "name",
+        "itemRevision",
+        "selectionRule",
+        "coreType"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id",
+          "description": "Permanent identifier, assigned by the system. It carries no meaning."
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of the object's type. It never changes after creation."
+        },
+        "typeVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Version of the type definition that applied when the object was created."
+        },
+        "createdBy": {
+          "$ref": "#/$defs/id",
+          "description": "The user or AI agent that created the object."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the object was created, in RFC 3339 form with a time zone."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name that says what the Baseline is for."
+        },
+        "description": {
+          "type": "string",
+          "description": "Why the Baseline was made."
+        },
+        "itemRevision": {
+          "$ref": "#/$defs/id",
+          "description": "The top-level revision the Baseline describes."
+        },
+        "selectionRule": {
+          "type": "string",
+          "minLength": 1,
+          "enum": [
+            "latestReleased",
+            "latest"
+          ],
+          "description": "The rule that selected each child revision."
+        },
+        "coreType": true
+      }
+    },
+    "BaselineEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "typeVersion",
+        "createdBy",
+        "createdAt",
+        "baseline",
+        "itemRevision",
+        "coreType"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id",
+          "description": "Permanent identifier, assigned by the system. It carries no meaning."
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of the object's type. It never changes after creation."
+        },
+        "typeVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Version of the type definition that applied when the object was created."
+        },
+        "createdBy": {
+          "$ref": "#/$defs/id",
+          "description": "The user or AI agent that created the object."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the object was created, in RFC 3339 form with a time zone."
+        },
+        "baseline": {
+          "$ref": "#/$defs/id",
+          "description": "The Baseline this entry belongs to."
+        },
+        "parentEntry": {
+          "$ref": "#/$defs/id",
+          "description": "The entry one level up. Empty only for the top-level entry."
+        },
+        "bomLine": {
+          "$ref": "#/$defs/id",
+          "description": "The BOM line this entry records. Empty only for the top-level entry."
+        },
+        "itemRevision": {
+          "$ref": "#/$defs/id",
+          "description": "The exact revision used at this position."
+        },
+        "metadataSetVersion": {
+          "$ref": "#/$defs/id",
+          "description": "Exact Metadata Set version. Required when the revision was not released."
+        },
+        "datasetVersions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "description": "Exact Dataset versions. Required when the revision was not released and has Datasets."
+        },
+        "bomVersion": {
+          "$ref": "#/$defs/id",
+          "description": "Exact BOM version. Required when the revision was not released and has a BOM."
+        },
+        "coreType": true
+      }
+    },
+    "User": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "typeVersion",
+        "createdBy",
+        "createdAt",
+        "name",
+        "active",
+        "loginName",
+        "coreType"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id",
+          "description": "Permanent identifier, assigned by the system. It carries no meaning."
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of the object's type. It never changes after creation."
+        },
+        "typeVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Version of the type definition that applied when the object was created."
+        },
+        "createdBy": {
+          "$ref": "#/$defs/id",
+          "description": "The user or AI agent that created the object."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the object was created, in RFC 3339 form with a time zone."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Display name."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the actor can still perform actions. Actors are deactivated and never deleted, so that history stays readable."
+        },
+        "loginName": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The name the person signs in with, unique within the organization."
+        },
+        "coreType": true
+      }
+    },
+    "AIAgent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "typeVersion",
+        "createdBy",
+        "createdAt",
+        "name",
+        "active",
+        "responsibleUser",
+        "softwareVersion",
+        "coreType"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id",
+          "description": "Permanent identifier, assigned by the system. It carries no meaning."
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of the object's type. It never changes after creation."
+        },
+        "typeVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Version of the type definition that applied when the object was created."
+        },
+        "createdBy": {
+          "$ref": "#/$defs/id",
+          "description": "The user or AI agent that created the object."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the object was created, in RFC 3339 form with a time zone."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Display name."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the actor can still perform actions. Actors are deactivated and never deleted, so that history stays readable."
+        },
+        "responsibleUser": {
+          "$ref": "#/$defs/id",
+          "description": "The person accountable for what the agent does."
+        },
+        "softwareVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The agent software or model and its version, as known to the organization."
+        },
+        "coreType": true
+      }
+    },
+    "Group": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "typeVersion",
+        "createdBy",
+        "createdAt",
+        "name",
+        "description",
+        "coreType"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id",
+          "description": "Permanent identifier, assigned by the system. It carries no meaning."
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of the object's type. It never changes after creation."
+        },
+        "typeVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Version of the type definition that applied when the object was created."
+        },
+        "createdBy": {
+          "$ref": "#/$defs/id",
+          "description": "The user or AI agent that created the object."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the object was created, in RFC 3339 form with a time zone."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of the group, unique within the organization."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S",
+          "description": "What the group is for."
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "description": "The users in the group."
+        },
+        "coreType": true
+      }
+    },
+    "AuditEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "typeVersion",
+        "createdBy",
+        "createdAt",
+        "action",
+        "subject",
+        "coreType"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id",
+          "description": "Permanent identifier, assigned by the system. It carries no meaning."
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of the object's type. It never changes after creation."
+        },
+        "typeVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Version of the type definition that applied when the object was created."
+        },
+        "createdBy": {
+          "$ref": "#/$defs/id",
+          "description": "The user or AI agent that created the object."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the object was created, in RFC 3339 form with a time zone."
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1,
+          "enum": [
+            "create",
+            "change",
+            "checkOut",
+            "save",
+            "checkIn",
+            "revise",
+            "saveAs",
+            "stateChange",
+            "release",
+            "baseline",
+            "link",
+            "unlink",
+            "delete"
+          ],
+          "description": "What was done."
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "description": "ID of the object that was acted on. The object may since have been deleted."
+        },
+        "responsibleUser": {
+          "$ref": "#/$defs/id",
+          "description": "The person accountable for the action. Required when an AI agent performed it."
+        },
+        "details": {
+          "type": "string",
+          "description": "What changed, including old and new values where that applies."
+        },
+        "coreType": true
+      }
+    },
+    "DatasetType": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "typeVersion",
+        "createdBy",
+        "createdAt",
+        "name",
+        "label",
+        "description",
+        "definitionVersion",
+        "application",
+        "fileExtensions",
+        "defaultRole",
+        "coreType"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id",
+          "description": "Permanent identifier, assigned by the system. It carries no meaning."
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of the object's type. It never changes after creation."
+        },
+        "typeVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Version of the type definition that applied when the object was created."
+        },
+        "createdBy": {
+          "$ref": "#/$defs/id",
+          "description": "The user or AI agent that created the object."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the object was created, in RFC 3339 form with a time zone."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Unique machine-readable name. Names from outside the standard start with a prefix."
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The name shown to people."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S",
+          "description": "Plain-language meaning. It cannot be empty."
+        },
+        "definitionVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Version of this definition. It goes up with every change."
+        },
+        "application": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The application that opens these files. The organization chooses it."
+        },
+        "fileExtensions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "description": "The file extensions this type accepts."
+        },
+        "defaultRole": {
+          "type": "string",
+          "minLength": 1,
+          "enum": [
+            "source",
+            "derived"
+          ],
+          "description": "The role a new Dataset of this type receives unless the user chooses otherwise."
+        },
+        "coreType": true
+      }
+    },
+    "LifecycleState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "typeVersion",
+        "createdBy",
+        "createdAt",
+        "name",
+        "label",
+        "description",
+        "definitionVersion",
+        "category",
+        "coreType"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id",
+          "description": "Permanent identifier, assigned by the system. It carries no meaning."
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of the object's type. It never changes after creation."
+        },
+        "typeVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Version of the type definition that applied when the object was created."
+        },
+        "createdBy": {
+          "$ref": "#/$defs/id",
+          "description": "The user or AI agent that created the object."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the object was created, in RFC 3339 form with a time zone."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Unique machine-readable name. Names from outside the standard start with a prefix."
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The name shown to people."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S",
+          "description": "Plain-language meaning. It cannot be empty."
+        },
+        "definitionVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Version of this definition. It goes up with every change."
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "enum": [
+            "Working",
+            "Released",
+            "Obsolete"
+          ],
+          "description": "The standard meaning of the state."
+        },
+        "coreType": true
+      }
+    }
+  }
+}

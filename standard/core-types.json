@@ -1,0 +1,1296 @@
+{
+  "standard": "PLM Open Data Standard",
+  "version": "0.1",
+  "status": "approved",
+  "typeDefinitions": [
+    {
+      "name": "Object",
+      "label": "Object",
+      "abstract": true,
+      "definitionVersion": "0.1",
+      "description": "The root of every type. It gives each object its identity and records who created it and when.",
+      "attributes": [
+        {
+          "name": "id",
+          "dataType": "string",
+          "required": true,
+          "multiple": false,
+          "description": "Permanent identifier, assigned by the system. It carries no meaning.",
+          "example": "1042"
+        },
+        {
+          "name": "type",
+          "dataType": "string",
+          "required": true,
+          "multiple": false,
+          "description": "Name of the object's type. It never changes after creation.",
+          "example": "Part"
+        },
+        {
+          "name": "typeVersion",
+          "dataType": "string",
+          "required": true,
+          "multiple": false,
+          "description": "Version of the type definition that applied when the object was created.",
+          "example": "0.1"
+        },
+        {
+          "name": "createdBy",
+          "dataType": "reference:Actor",
+          "required": true,
+          "multiple": false,
+          "description": "The user or AI agent that created the object.",
+          "example": "1001"
+        },
+        {
+          "name": "createdAt",
+          "dataType": "dateTime",
+          "required": true,
+          "multiple": false,
+          "description": "When the object was created, in RFC 3339 form with a time zone.",
+          "example": "2026-10-05T14:30:00Z"
+        }
+      ],
+      "rules": [
+        "An ID is unique within the organization, across all object types. Sequential numbers are acceptable.",
+        "An ID is never reused, even after its object is deleted.",
+        "The first User in a new system is its own creator."
+      ]
+    },
+    {
+      "name": "Item",
+      "label": "Item",
+      "inheritsFrom": "Object",
+      "abstract": true,
+      "definitionVersion": "0.1",
+      "description": "Something the organization manages and identifies by number, such as a part or a document. It holds what stays the same across all of its revisions.",
+      "attributes": [
+        {
+          "name": "number",
+          "dataType": "string",
+          "required": true,
+          "multiple": false,
+          "description": "The human-readable part or document number, unique across all Items in the organization.",
+          "example": "100102"
+        },
+        {
+          "name": "name",
+          "dataType": "string",
+          "required": true,
+          "multiple": false,
+          "description": "Short name that people use to recognize the Item.",
+          "example": "Hinge Pin"
+        }
+      ],
+      "rules": [
+        "Every Item has at least one Item Revision.",
+        "The number and name can be corrected until the first revision is released. After that they are fixed.",
+        "Custom attributes are never added to an Item. They go on its Metadata Set."
+      ]
+    },
+    {
+      "name": "Part",
+      "label": "Part",
+      "inheritsFrom": "Item",
+      "abstract": false,
+      "definitionVersion": "0.1",
+      "description": "A physical or logical thing that a product is built from. An assembly is a Part whose revision has a BOM.",
+      "attributes": [],
+      "rules": [
+        "There is no separate Assembly type. Adding a BOM is what makes a Part Revision an assembly."
+      ]
+    },
+    {
+      "name": "Document",
+      "label": "Document",
+      "inheritsFrom": "Item",
+      "abstract": false,
+      "definitionVersion": "0.1",
+      "description": "A managed document with its own number and revisions, such as a test procedure that applies to many parts.",
+      "attributes": [],
+      "rules": [
+        "The engineering drawing of a single part is not a Document. It is a Dataset on the Part Revision and shares the part's number."
+      ]
+    },
+    {
+      "name": "ItemRevision",
+      "label": "Item Revision",
+      "inheritsFrom": "Object",
+      "abstract": true,
+      "definitionVersion": "0.1",
+      "description": "One formal issue of an Item, such as revision A or B. It is what gets released.",
+      "attributes": [
+        {
+          "name": "item",
+          "dataType": "reference:Item",
+          "required": true,
+          "multiple": false,
+          "description": "The Item this revision belongs to.",
+          "example": "1030"
+        },
+        {
+          "name": "revisionLabel",
+          "dataType": "string",
+          "required": true,
+          "multiple": false,
+          "description": "The label people see. Each organization chooses its own scheme.",
+          "example": "A"
+        },
+        {
+          "name": "revisionSequence",
+          "dataType": "integer",
+          "required": true,
+          "multiple": false,
+          "description": "Position in the revision order: 1, 2, 3. Rules use this number and never the label.",
+          "example": 1
+        },
+        {
+          "name": "lifecycleState",
+          "dataType": "reference:LifecycleState",
+          "required": true,
+          "multiple": false,
+          "description": "The current state. It is the only attribute that can change after release.",
+          "example": "1012"
+        },
+        {
+          "name": "releasedBy",
+          "dataType": "reference:Actor",
+          "required": false,
+          "multiple": false,
+          "description": "Who released the revision. Required once it is released.",
+          "example": "1001"
+        },
+        {
+          "name": "releasedAt",
+          "dataType": "dateTime",
+          "required": false,
+          "multiple": false,
+          "description": "When the revision was released. Required once it is released.",
+          "example": "2026-10-12T09:00:00Z"
+        },
+        {
+          "name": "createdFrom",
+          "dataType": "reference:ItemRevision",
+          "required": false,
+          "multiple": false,
+          "description": "The revision whose content was copied to start this one, by a new revision or a save-as. Empty for new work.",
+          "example": "1031"
+        }
+      ],
+      "rules": [
+        "The label and the sequence are each unique within the Item.",
+        "An Item has at most one revision in a Working state at a time.",
+        "A new revision matches the form, fit, and function of the previous one. Otherwise, a new Item is required."
+      ]
+    },
+    {
+      "name": "PartRevision",
+      "label": "Part Revision",
+      "inheritsFrom": "ItemRevision",
+      "abstract": false,
+      "definitionVersion": "0.1",
+      "description": "One formal issue of a Part.",
+      "attributes": [],
+      "rules": [
+        "It can have one BOM. Other revision types cannot."
+      ]
+    },
+    {
+      "name": "DocumentRevision",
+      "label": "Document Revision",
+      "inheritsFrom": "ItemRevision",
+      "abstract": false,
+      "definitionVersion": "0.1",
+      "description": "One formal issue of a Document.",
+      "attributes": [],
+      "rules": []
+    },
+    {
+      "name": "VersionedObject",
+      "label": "Versioned Object",
+      "inheritsFrom": "Object",
+      "abstract": true,
+      "definitionVersion": "0.1",
+      "description": "Content that gains a new version each time it is saved. It is the lasting object, and its Versions hold the content.",
+      "attributes": [
+        {
+          "name": "checkedOutBy",
+          "dataType": "reference:Actor",
+          "required": false,
+          "multiple": false,
+          "description": "Who has reserved the object for editing. Empty when it is checked in.",
+          "example": "1001"
+        },
+        {
+          "name": "checkedOutAt",
+          "dataType": "dateTime",
+          "required": false,
+          "multiple": false,
+          "description": "When it was checked out. Empty when it is checked in.",
+          "example": "2026-10-06T08:15:00Z"
+        },
+        {
+          "name": "copiedFromVersion",
+          "dataType": "reference:Version",
+          "required": false,
+          "multiple": false,
+          "description": "The exact version this object was copied from, when a new revision or a save-as created it.",
+          "example": "1052"
+        }
+      ],
+      "rules": [
+        "It has at least one Version, and its versions are numbered in one straight sequence. There are no branches or merges.",
+        "It belongs to exactly one Item Revision, unless a module defines it.",
+        "Once that Item Revision is released, it accepts no check-out and no new version."
+      ]
+    },
+    {
+      "name": "MetadataSet",
+      "label": "Metadata Set",
+      "inheritsFrom": "VersionedObject",
+      "abstract": true,
+      "definitionVersion": "0.1",
+      "description": "A versioned set of attribute values. It is where custom attributes live.",
+      "attributes": [],
+      "rules": [
+        "The attributes are declared on the Metadata Set type. The values are held by its Versions.",
+        "It holds engineering data only. Data owned by another system, such as cost in ERP, does not belong here."
+      ]
+    },
+    {
+      "name": "ItemMetadataSet",
+      "label": "Item Metadata Set",
+      "inheritsFrom": "MetadataSet",
+      "abstract": true,
+      "definitionVersion": "0.1",
+      "description": "The primary Metadata Set of an Item Revision. Every Item type's Metadata Set inherits from it.",
+      "attributes": [
+        {
+          "name": "description",
+          "dataType": "text",
+          "required": false,
+          "multiple": false,
+          "description": "What the item is and what it is for, in plain language. Recommended for every item.",
+          "example": "Pin that joins the two hinge leaves."
+        }
+      ],
+      "rules": [
+        "Every Item Revision has exactly one."
+      ]
+    },
+    {
+      "name": "PartMetadataSet",
+      "label": "Part Metadata Set",
+      "inheritsFrom": "ItemMetadataSet",
+      "abstract": false,
+      "definitionVersion": "0.1",
+      "description": "The primary Metadata Set of a Part Revision.",
+      "attributes": [
+        {
+          "name": "defaultUnit",
+          "dataType": "string",
+          "required": true,
+          "multiple": false,
+          "description": "The unit in which the part is normally counted or measured. Applications offer it when a BOM line is added.",
+          "example": "each"
+        }
+      ],
+      "rules": [
+        "Changing the default unit has no effect on existing BOM lines, because each line states its own unit."
+      ]
+    },
+    {
+      "name": "DocumentMetadataSet",
+      "label": "Document Metadata Set",
+      "inheritsFrom": "ItemMetadataSet",
+      "abstract": false,
+      "definitionVersion": "0.1",
+      "description": "The primary Metadata Set of a Document Revision.",
+      "attributes": [],
+      "rules": []
+    },
+    {
+      "name": "Dataset",
+      "label": "Dataset",
+      "inheritsFrom": "VersionedObject",
+      "abstract": false,
+      "definitionVersion": "0.1",
+      "description": "A managed set of files, such as a CAD model or a drawing. Its files are versioned together as a unit.",
+      "attributes": [
+        {
+          "name": "name",
+          "dataType": "string",
+          "required": true,
+          "multiple": false,
+          "description": "Short name that says what the files are.",
+          "example": "Hinge pin model"
+        },
+        {
+          "name": "datasetType",
+          "dataType": "reference:DatasetType",
+          "required": true,
+          "multiple": false,
+          "description": "The kind of file, which also identifies the application that opens it.",
+          "example": "1015"
+        },
+        {
+          "name": "role",
+          "dataType": "string",
+          "required": true,
+          "multiple": false,
+          "description": "Source files are edited directly. Derived files are generated from a source, such as a PDF made from a drawing.",
+          "allowedValues": [
+            "source",
+            "derived"
+          ],
+          "example": "source"
+        }
+      ],
+      "rules": [
+        "Only source Datasets are copied to a new revision.",
+        "A Dataset has no custom attributes. Descriptive data belongs on the Metadata Set."
+      ]
+    },
+    {
+      "name": "BOM",
+      "label": "BOM",
+      "inheritsFrom": "VersionedObject",
+      "abstract": false,
+      "definitionVersion": "0.1",
+      "description": "The list of components in an assembly.",
+      "attributes": [],
+      "rules": [
+        "It exists only when the Part Revision has components.",
+        "A Part Revision has at most one BOM."
+      ]
+    },
+    {
+      "name": "Version",
+      "label": "Version",
+      "inheritsFrom": "Object",
+      "abstract": true,
+      "definitionVersion": "0.1",
+      "description": "The content of a Versioned Object as it was at one save. It is never edited.",
+      "attributes": [
+        {
+          "name": "versionedObject",
+          "dataType": "reference:VersionedObject",
+          "required": true,
+          "multiple": false,
+          "description": "The object this version belongs to.",
+          "example": "1033"
+        },
+        {
+          "name": "versionNumber",
+          "dataType": "integer",
+          "required": true,
+          "multiple": false,
+          "description": "1 for the first save, then one higher for each later save.",
+          "example": 2
+        },
+        {
+          "name": "comment",
+          "dataType": "text",
+          "required": false,
+          "multiple": false,
+          "description": "Why the change was made.",
+          "example": "Material confirmed with supplier."
+        }
+      ],
+      "rules": [
+        "Every save to the system creates a Version.",
+        "A Version named in a Release Record or a Baseline Entry is never deleted."
+      ]
+    },
+    {
+      "name": "MetadataSetVersion",
+      "label": "Metadata Set Version",
+      "inheritsFrom": "Version",
+      "abstract": false,
+      "definitionVersion": "0.1",
+      "description": "The attribute values of a Metadata Set at one save.",
+      "attributes": [
+        {
+          "name": "valuesTypeVersion",
+          "dataType": "string",
+          "required": true,
+          "multiple": false,
+          "description": "Version of the Metadata Set's type definition that these values follow.",
+          "example": "1.0"
+        },
+        {
+          "name": "values",
+          "dataType": "attributeValues",
+          "required": true,
+          "multiple": false,
+          "description": "One value for each attribute that has one, using the attribute names from the Metadata Set type.",
+          "example": {
+            "material": "Stainless steel 304"
+          }
+        }
+      ],
+      "rules": [
+        "Each version holds the complete set of values, not only the ones that changed.",
+        "A later change to the type definition never alters an existing version."
+      ]
+    },
+    {
+      "name": "DatasetVersion",
+      "label": "Dataset Version",
+      "inheritsFrom": "Version",
+      "abstract": false,
+      "definitionVersion": "0.1",
+      "description": "The files of a Dataset at one save.",
+      "attributes": [
+        {
+          "name": "files",
+          "dataType": "reference:File",
+          "required": true,
+          "multiple": true,
+          "description": "The files in this version. There is at least one.",
+          "example": [
+            "1036"
+          ]
+        },
+        {
+          "name": "applicationVersion",
+          "dataType": "string",
+          "required": false,
+          "multiple": false,
+          "description": "The version of the application that saved the files. Recommended for CAD and code.",
+          "example": "ExampleCAD 2026"
+        }
+      ],
+      "rules": [
+        "Files that did not change can be shared with the previous version."
+      ]
+    },
+    {
+      "name": "BOMVersion",
+      "label": "BOM Version",
+      "inheritsFrom": "Version",
+      "abstract": false,
+      "definitionVersion": "0.1",
+      "description": "The BOM as it was at one save. Its content is the set of BOM Lines that start from it.",
+      "attributes": [],
+      "rules": [
+        "It has at least one BOM Line."
+      ]
+    },
+    {
+      "name": "File",
+      "label": "File",
+      "inheritsFrom": "Object",
+      "abstract": false,
+      "definitionVersion": "0.1",
+      "description": "One stored file. Its content never changes.",
+      "attributes": [
+        {
+          "name": "fileName",
+          "dataType": "string",
+          "required": true,
+          "multiple": false,
+          "description": "The file name with its extension.",
+          "example": "100102.xprt"
+        },
+        {
+          "name": "sizeBytes",
+          "dataType": "integer",
+          "required": true,
+          "multiple": false,
+          "description": "Size of the file in bytes.",
+          "example": 48213
+        },
+        {
+          "name": "checksum",
+          "dataType": "string",
+          "required": true,
+          "multiple": false,
+          "description": "SHA-256 fingerprint of the content, in lowercase hexadecimal. It shows whether a file has been altered.",
+          "example": "9f2c…"
+        }
+      ],
+      "rules": [
+        "A changed file is a new File object."
+      ]
+    },
+    {
+      "name": "Relationship",
+      "label": "Relationship",
+      "inheritsFrom": "Object",
+      "abstract": true,
+      "definitionVersion": "0.1",
+      "description": "A typed link from one object, the source, to another, the target.",
+      "attributes": [
+        {
+          "name": "source",
+          "dataType": "reference:Object",
+          "required": true,
+          "multiple": false,
+          "description": "The object the link starts from. The link belongs to this object.",
+          "example": "1031"
+        },
+        {
+          "name": "target",
+          "dataType": "reference:Object",
+          "required": true,
+          "multiple": false,
+          "description": "The object the link points to.",
+          "example": "1033"
+        },
+        {
+          "name": "values",
+          "dataType": "attributeValues",
+          "required": false,
+          "multiple": false,
+          "description": "Values of any attributes that a derived relationship type adds.",
+          "example": {
+            "note": "Apply adhesive"
+          }
+        }
+      ],
+      "rules": [
+        "When the source is locked by a release, its outgoing links are locked too. Incoming links are still allowed.",
+        "Organizations can derive relationship types and give them attributes."
+      ]
+    },
+    {
+      "name": "HasMetadataSet",
+      "label": "Has Metadata Set",
+      "inheritsFrom": "Relationship",
+      "abstract": false,
+      "definitionVersion": "0.1",
+      "description": "Connects an Item Revision to its primary Metadata Set.",
+      "attributes": [],
+      "sourceType": "ItemRevision",
+      "targetType": "ItemMetadataSet",
+      "targetsPerSource": "1",
+      "sourcesPerTarget": "1",
+      "rules": []
+    },
+    {
+      "name": "HasDataset",
+      "label": "Has Dataset",
+      "inheritsFrom": "Relationship",
+      "abstract": false,
+      "definitionVersion": "0.1",
+      "description": "Connects an Item Revision to a Dataset that belongs to it.",
+      "attributes": [],
+      "sourceType": "ItemRevision",
+      "targetType": "Dataset",
+      "targetsPerSource": "0..*",
+      "sourcesPerTarget": "1",
+      "rules": [
+        "An organization can derive more specific types from it, such as Has Drawing."
+      ]
+    },
+    {
+      "name": "HasBOM",
+      "label": "Has BOM",
+      "inheritsFrom": "Relationship",
+      "abstract": false,
+      "definitionVersion": "0.1",
+      "description": "Connects a Part Revision to its BOM.",
+      "attributes": [],
+      "sourceType": "PartRevision",
+      "targetType": "BOM",
+      "targetsPerSource": "0..1",
+      "sourcesPerTarget": "1",
+      "rules": []
+    },
+    {
+      "name": "BOMLine",
+      "label": "BOM Line",
+      "inheritsFrom": "Relationship",
+      "abstract": false,
+      "definitionVersion": "0.1",
+      "description": "States that an assembly uses a quantity of a child Part.",
+      "attributes": [
+        {
+          "name": "lineKey",
+          "dataType": "string",
+          "required": true,
+          "multiple": false,
+          "description": "Identifies the same line across BOM versions and revisions, so that two BOMs can be compared.",
+          "example": "L2"
+        },
+        {
+          "name": "findNumber",
+          "dataType": "string",
+          "required": true,
+          "multiple": false,
+          "description": "The item number shown on the drawing and in the parts list.",
+          "example": "20"
+        },
+        {
+          "name": "quantity",
+          "dataType": "decimal",
+          "required": true,
+          "multiple": false,
+          "description": "How many or how much of the child is used. Greater than zero.",
+          "example": 1
+        },
+        {
+          "name": "unit",
+          "dataType": "string",
+          "required": true,
+          "multiple": false,
+          "description": "The unit of the quantity.",
+          "example": "each"
+        }
+      ],
+      "sourceType": "BOMVersion",
+      "targetType": "Part",
+      "targetsPerSource": "1..*",
+      "sourcesPerTarget": "0..*",
+      "rules": [
+        "It points to the child Part and never to a specific revision of it.",
+        "The lineKey and the findNumber are each unique within a BOM Version.",
+        "A Part never contains itself, at any level."
+      ]
+    },
+    {
+      "name": "Describes",
+      "label": "Describes",
+      "inheritsFrom": "Relationship",
+      "abstract": false,
+      "definitionVersion": "0.1",
+      "description": "States that a Document applies to a Part.",
+      "attributes": [],
+      "sourceType": "DocumentRevision",
+      "targetType": "Part",
+      "targetsPerSource": "0..*",
+      "sourcesPerTarget": "0..*",
+      "rules": [
+        "It points to the Part and not to one revision, so either side can be revised without breaking the link."
+      ]
+    },
+    {
+      "name": "DatasetReference",
+      "label": "Dataset Reference",
+      "inheritsFrom": "Relationship",
+      "abstract": false,
+      "definitionVersion": "0.1",
+      "description": "States that the files in one Dataset Version depend on the files in another.",
+      "attributes": [
+        {
+          "name": "purpose",
+          "dataType": "string",
+          "required": true,
+          "multiple": false,
+          "description": "Why the link exists. An assembly model uses a part model, a drawing documents a model, and a PDF is generated from a drawing.",
+          "allowedValues": [
+            "uses",
+            "documents",
+            "generatedFrom"
+          ],
+          "example": "documents"
+        }
+      ],
+      "sourceType": "DatasetVersion",
+      "targetType": "DatasetVersion",
+      "targetsPerSource": "0..*",
+      "sourcesPerTarget": "0..*",
+      "rules": [
+        "It records the exact version in use when the source version was saved.",
+        "A derived Dataset Version has at least one reference with the purpose generatedFrom."
+      ]
+    },
+    {
+      "name": "ReleaseRecord",
+      "label": "Release Record",
+      "inheritsFrom": "Object",
+      "abstract": false,
+      "definitionVersion": "0.1",
+      "description": "The exact content that was released for one Item Revision.",
+      "attributes": [
+        {
+          "name": "itemRevision",
+          "dataType": "reference:ItemRevision",
+          "required": true,
+          "multiple": false,
+          "description": "The revision that was released.",
+          "example": "1031"
+        },
+        {
+          "name": "metadataSetVersion",
+          "dataType": "reference:MetadataSetVersion",
+          "required": true,
+          "multiple": false,
+          "description": "The released version of the Metadata Set.",
+          "example": "1052"
+        },
+        {
+          "name": "datasetVersions",
+          "dataType": "reference:DatasetVersion",
+          "required": false,
+          "multiple": true,
+          "description": "The released version of each Dataset.",
+          "example": [
+            "1037"
+          ]
+        },
+        {
+          "name": "bomVersion",
+          "dataType": "reference:BOMVersion",
+          "required": false,
+          "multiple": false,
+          "description": "The released version of the BOM. Required when the revision has a BOM.",
+          "example": "1049"
+        }
+      ],
+      "rules": [
+        "Each released Item Revision has exactly one.",
+        "It names the latest version of each object at the moment of release, and it is never edited.",
+        "An assembly cannot be released until every child Part in its BOM has a released revision."
+      ]
+    },
+    {
+      "name": "Baseline",
+      "label": "Baseline",
+      "inheritsFrom": "Object",
+      "abstract": false,
+      "definitionVersion": "0.1",
+      "description": "A permanent record of an assembly at a point in time.",
+      "attributes": [
+        {
+          "name": "name",
+          "dataType": "string",
+          "required": true,
+          "multiple": false,
+          "description": "Name that says what the Baseline is for.",
+          "example": "Hinge first production"
+        },
+        {
+          "name": "description",
+          "dataType": "text",
+          "required": false,
+          "multiple": false,
+          "description": "Why the Baseline was made.",
+          "example": "Configuration sent to manufacturing."
+        },
+        {
+          "name": "itemRevision",
+          "dataType": "reference:ItemRevision",
+          "required": true,
+          "multiple": false,
+          "description": "The top-level revision the Baseline describes.",
+          "example": "1046"
+        },
+        {
+          "name": "selectionRule",
+          "dataType": "string",
+          "required": true,
+          "multiple": false,
+          "description": "The rule that selected each child revision.",
+          "allowedValues": [
+            "latestReleased",
+            "latest"
+          ],
+          "example": "latestReleased"
+        }
+      ],
+      "rules": [
+        "It is never edited after it is created.",
+        "It cannot be created while any BOM line has no matching child revision.",
+        "An Item Revision can have any number of Baselines. They are not copied to a new revision."
+      ]
+    },
+    {
+      "name": "BaselineEntry",
+      "label": "Baseline Entry",
+      "inheritsFrom": "Object",
+      "abstract": false,
+      "definitionVersion": "0.1",
+      "description": "One position in the structure that a Baseline records.",
+      "attributes": [
+        {
+          "name": "baseline",
+          "dataType": "reference:Baseline",
+          "required": true,
+          "multiple": false,
+          "description": "The Baseline this entry belongs to.",
+          "example": "1071"
+        },
+        {
+          "name": "parentEntry",
+          "dataType": "reference:BaselineEntry",
+          "required": false,
+          "multiple": false,
+          "description": "The entry one level up. Empty only for the top-level entry.",
+          "example": "1072"
+        },
+        {
+          "name": "bomLine",
+          "dataType": "reference:BOMLine",
+          "required": false,
+          "multiple": false,
+          "description": "The BOM line this entry records. Empty only for the top-level entry.",
+          "example": "1051"
+        },
+        {
+          "name": "itemRevision",
+          "dataType": "reference:ItemRevision",
+          "required": true,
+          "multiple": false,
+          "description": "The exact revision used at this position.",
+          "example": "1031"
+        },
+        {
+          "name": "metadataSetVersion",
+          "dataType": "reference:MetadataSetVersion",
+          "required": false,
+          "multiple": false,
+          "description": "Exact Metadata Set version. Required when the revision was not released.",
+          "example": "1052"
+        },
+        {
+          "name": "datasetVersions",
+          "dataType": "reference:DatasetVersion",
+          "required": false,
+          "multiple": true,
+          "description": "Exact Dataset versions. Required when the revision was not released and has Datasets.",
+          "example": [
+            "1037"
+          ]
+        },
+        {
+          "name": "bomVersion",
+          "dataType": "reference:BOMVersion",
+          "required": false,
+          "multiple": false,
+          "description": "Exact BOM version. Required when the revision was not released and has a BOM.",
+          "example": "1049"
+        }
+      ],
+      "rules": [
+        "There is one entry for the top-level revision and one for every BOM line at every level.",
+        "A released revision needs no version details here, because its content can no longer change. Its Release Record identifies that content."
+      ]
+    },
+    {
+      "name": "Actor",
+      "label": "Actor",
+      "inheritsFrom": "Object",
+      "abstract": true,
+      "definitionVersion": "0.1",
+      "description": "Whoever performs an action: a person or an AI agent.",
+      "attributes": [
+        {
+          "name": "name",
+          "dataType": "string",
+          "required": true,
+          "multiple": false,
+          "description": "Display name.",
+          "example": "Maria Ortiz"
+        },
+        {
+          "name": "active",
+          "dataType": "boolean",
+          "required": true,
+          "multiple": false,
+          "description": "Whether the actor can still perform actions. Actors are deactivated and never deleted, so that history stays readable.",
+          "example": true
+        }
+      ],
+      "rules": []
+    },
+    {
+      "name": "User",
+      "label": "User",
+      "inheritsFrom": "Actor",
+      "abstract": false,
+      "definitionVersion": "0.1",
+      "description": "A person who uses the system.",
+      "attributes": [
+        {
+          "name": "loginName",
+          "dataType": "string",
+          "required": true,
+          "multiple": false,
+          "description": "The name the person signs in with, unique within the organization.",
+          "example": "mortiz"
+        }
+      ],
+      "rules": []
+    },
+    {
+      "name": "AIAgent",
+      "label": "AI Agent",
+      "inheritsFrom": "Actor",
+      "abstract": false,
+      "definitionVersion": "0.1",
+      "description": "A software agent that acts in the system.",
+      "attributes": [
+        {
+          "name": "responsibleUser",
+          "dataType": "reference:User",
+          "required": true,
+          "multiple": false,
+          "description": "The person accountable for what the agent does.",
+          "example": "1001"
+        },
+        {
+          "name": "softwareVersion",
+          "dataType": "string",
+          "required": true,
+          "multiple": false,
+          "description": "The agent software or model and its version, as known to the organization.",
+          "example": "metadata-assistant 1.4"
+        }
+      ],
+      "rules": [
+        "When its software version changes, the change is recorded in the audit history."
+      ]
+    },
+    {
+      "name": "Group",
+      "label": "Group",
+      "inheritsFrom": "Object",
+      "abstract": false,
+      "definitionVersion": "0.1",
+      "description": "A named set of users, such as a department or a project team.",
+      "attributes": [
+        {
+          "name": "name",
+          "dataType": "string",
+          "required": true,
+          "multiple": false,
+          "description": "Name of the group, unique within the organization.",
+          "example": "Mechanical Engineering"
+        },
+        {
+          "name": "description",
+          "dataType": "text",
+          "required": true,
+          "multiple": false,
+          "description": "What the group is for.",
+          "example": "Designs and releases mechanical parts."
+        },
+        {
+          "name": "members",
+          "dataType": "reference:User",
+          "required": false,
+          "multiple": true,
+          "description": "The users in the group.",
+          "example": [
+            "1001"
+          ]
+        }
+      ],
+      "rules": [
+        "The base records who is in a group. What a group is permitted to do belongs to the access control module."
+      ]
+    },
+    {
+      "name": "AuditEvent",
+      "label": "Audit Event",
+      "inheritsFrom": "Object",
+      "abstract": false,
+      "definitionVersion": "0.1",
+      "description": "A permanent record of one action. The inherited createdBy and createdAt say who performed it and when.",
+      "attributes": [
+        {
+          "name": "action",
+          "dataType": "string",
+          "required": true,
+          "multiple": false,
+          "description": "What was done.",
+          "allowedValues": [
+            "create",
+            "change",
+            "checkOut",
+            "save",
+            "checkIn",
+            "revise",
+            "saveAs",
+            "stateChange",
+            "release",
+            "baseline",
+            "link",
+            "unlink",
+            "delete"
+          ],
+          "example": "save"
+        },
+        {
+          "name": "subject",
+          "dataType": "string",
+          "required": true,
+          "multiple": false,
+          "description": "ID of the object that was acted on. The object may since have been deleted.",
+          "example": "1033"
+        },
+        {
+          "name": "responsibleUser",
+          "dataType": "reference:User",
+          "required": false,
+          "multiple": false,
+          "description": "The person accountable for the action. Required when an AI agent performed it.",
+          "example": "1001"
+        },
+        {
+          "name": "details",
+          "dataType": "text",
+          "required": false,
+          "multiple": false,
+          "description": "What changed, including old and new values where that applies.",
+          "example": "Version 2 saved. material: Steel to Stainless steel 304."
+        }
+      ],
+      "rules": [
+        "It is never edited or deleted."
+      ]
+    },
+    {
+      "name": "Definition",
+      "label": "Definition",
+      "inheritsFrom": "Object",
+      "abstract": true,
+      "definitionVersion": "0.1",
+      "description": "A rule that describes the data itself. It is what lets people and AI agents interpret everything else.",
+      "attributes": [
+        {
+          "name": "name",
+          "dataType": "string",
+          "required": true,
+          "multiple": false,
+          "description": "Unique machine-readable name. Names from outside the standard start with a prefix.",
+          "example": "ex:MechanicalPart"
+        },
+        {
+          "name": "label",
+          "dataType": "string",
+          "required": true,
+          "multiple": false,
+          "description": "The name shown to people.",
+          "example": "Mechanical Part"
+        },
+        {
+          "name": "description",
+          "dataType": "text",
+          "required": true,
+          "multiple": false,
+          "description": "Plain-language meaning. It cannot be empty.",
+          "example": "A part made to a mechanical drawing."
+        },
+        {
+          "name": "definitionVersion",
+          "dataType": "string",
+          "required": true,
+          "multiple": false,
+          "description": "Version of this definition. It goes up with every change.",
+          "example": "1.0"
+        }
+      ],
+      "rules": []
+    },
+    {
+      "name": "TypeDefinition",
+      "label": "Type Definition",
+      "inheritsFrom": "Definition",
+      "abstract": false,
+      "definitionVersion": "0.1",
+      "description": "Describes one object or relationship type.",
+      "attributes": [
+        {
+          "name": "inheritsFrom",
+          "dataType": "string",
+          "required": false,
+          "multiple": false,
+          "description": "Name of the parent type. Empty only for Object.",
+          "example": "Part"
+        },
+        {
+          "name": "abstract",
+          "dataType": "boolean",
+          "required": true,
+          "multiple": false,
+          "description": "Whether the type exists only for others to inherit from.",
+          "example": false
+        },
+        {
+          "name": "attributes",
+          "dataType": "reference:AttributeDefinition",
+          "required": false,
+          "multiple": true,
+          "description": "The attributes this type adds to those it inherits."
+        },
+        {
+          "name": "allowedDatasets",
+          "dataType": "datasetRules",
+          "required": false,
+          "multiple": true,
+          "description": "For a revision type: which Dataset types it accepts, through which relationship, and how many. Without it, any Dataset is accepted."
+        },
+        {
+          "name": "sourceType",
+          "dataType": "string",
+          "required": false,
+          "multiple": false,
+          "description": "For a relationship type: the type it starts from.",
+          "example": "PartRevision"
+        },
+        {
+          "name": "targetType",
+          "dataType": "string",
+          "required": false,
+          "multiple": false,
+          "description": "For a relationship type: the type it points to.",
+          "example": "Dataset"
+        },
+        {
+          "name": "targetsPerSource",
+          "dataType": "string",
+          "required": false,
+          "multiple": false,
+          "description": "For a relationship type: how many targets one source can have.",
+          "example": "0..*"
+        },
+        {
+          "name": "sourcesPerTarget",
+          "dataType": "string",
+          "required": false,
+          "multiple": false,
+          "description": "For a relationship type: how many sources one target can have.",
+          "example": "1"
+        }
+      ],
+      "rules": [
+        "A type has exactly one parent.",
+        "A derived type cannot remove or redefine anything it inherits."
+      ]
+    },
+    {
+      "name": "AttributeDefinition",
+      "label": "Attribute Definition",
+      "inheritsFrom": "Definition",
+      "abstract": false,
+      "definitionVersion": "0.1",
+      "description": "Describes one attribute of a type. In JSON, it is written inside its Type Definition.",
+      "attributes": [
+        {
+          "name": "dataType",
+          "dataType": "string",
+          "required": true,
+          "multiple": false,
+          "description": "The kind of value. Section 4.1 lists the choices.",
+          "example": "decimal"
+        },
+        {
+          "name": "required",
+          "dataType": "boolean",
+          "required": true,
+          "multiple": false,
+          "description": "Whether a value must be present.",
+          "example": false
+        },
+        {
+          "name": "multiple",
+          "dataType": "boolean",
+          "required": true,
+          "multiple": false,
+          "description": "Whether the attribute holds a list of values.",
+          "example": false
+        },
+        {
+          "name": "unit",
+          "dataType": "string",
+          "required": false,
+          "multiple": false,
+          "description": "Unit of a numeric value. Required when the number has a unit.",
+          "example": "kg"
+        },
+        {
+          "name": "allowedValues",
+          "dataType": "string",
+          "required": false,
+          "multiple": true,
+          "description": "The permitted values, when they are limited.",
+          "example": [
+            "source",
+            "derived"
+          ]
+        },
+        {
+          "name": "example",
+          "dataType": "any",
+          "required": false,
+          "multiple": false,
+          "description": "A realistic sample value. Recommended.",
+          "example": 0.018
+        }
+      ],
+      "rules": [
+        "The label is optional when an attribute is written inside a Type Definition. Its version is that of the Type Definition."
+      ]
+    },
+    {
+      "name": "DatasetType",
+      "label": "Dataset Type",
+      "inheritsFrom": "Definition",
+      "abstract": false,
+      "definitionVersion": "0.1",
+      "description": "Describes one kind of Dataset, such as a CAD part model or a PDF.",
+      "attributes": [
+        {
+          "name": "application",
+          "dataType": "string",
+          "required": true,
+          "multiple": false,
+          "description": "The application that opens these files. The organization chooses it.",
+          "example": "ExampleCAD"
+        },
+        {
+          "name": "fileExtensions",
+          "dataType": "string",
+          "required": true,
+          "multiple": true,
+          "description": "The file extensions this type accepts.",
+          "example": [
+            ".xprt"
+          ]
+        },
+        {
+          "name": "defaultRole",
+          "dataType": "string",
+          "required": true,
+          "multiple": false,
+          "description": "The role a new Dataset of this type receives unless the user chooses otherwise.",
+          "allowedValues": [
+            "source",
+            "derived"
+          ],
+          "example": "source"
+        }
+      ],
+      "rules": []
+    },
+    {
+      "name": "LifecycleState",
+      "label": "Lifecycle State",
+      "inheritsFrom": "Definition",
+      "abstract": false,
+      "definitionVersion": "0.1",
+      "description": "A state an Item Revision can be in. The organization names it, and its category gives it a standard meaning.",
+      "attributes": [
+        {
+          "name": "category",
+          "dataType": "string",
+          "required": true,
+          "multiple": false,
+          "description": "The standard meaning of the state.",
+          "allowedValues": [
+            "Working",
+            "Released",
+            "Obsolete"
+          ],
+          "example": "Working"
+        }
+      ],
+      "rules": [
+        "Each organization defines at least one state for each category."
+      ]
+    }
+  ]
+}
