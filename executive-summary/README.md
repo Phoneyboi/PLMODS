@@ -1,6 +1,6 @@
 # PLM Open Data Standard: executive summary
 
-December 28, 2026 · Hutch Helbig · [PDF version](plmods-executive-summary.pdf)
+December 28, 2026 · Hutch Helbig
 
 The PLM Open Data Standard (PLMODS) is an open, vendor-neutral data model for managing and revision-controlling engineering data. It defines what a product record contains and the rules that keep that record trustworthy. It is modular by design with a small, stable base that every implementation shares, and modules that add further functions as they are needed. It is a specification, not a software product, and anyone can build applications on it.
 
