@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.org/plm-ods/0.1.0/export.schema.json",
+  "$id": "https://raw.githubusercontent.com/Phoneyboi/PLMODS/v0.1.0/standard/export.schema.json",
   "title": "PLM Open Data Standard export, version 0.1.0",
   "type": "object",
   "additionalProperties": false,
